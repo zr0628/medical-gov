@@ -673,6 +673,7 @@ const REASON_LEVELS=["低","中","高"];
 const DEFAULT_DS_KEY="sk-3de778b04de140c7bd5d359005782cb3";
 const settings={model:"deepseek", reasoning:"高", apiBase:"", apiKey:DEFAULT_DS_KEY};
 const askState={msgs:[], pending:[]};
+let askMode="general";
 /* 配置仅持久化到本机浏览器，不写入代码仓库 */
 const CFG_STORE="agi_ask_cfg_v1";
 function loadCfg(){
@@ -681,12 +682,54 @@ function loadCfg(){
     if(c.apiBase)settings.apiBase=c.apiBase;
     if(c.apiKey)settings.apiKey=c.apiKey;
     if(c.model&&MODELS.some(m=>m.id===c.model))settings.model=c.model;
+    if(c.askMode==="tcm"||c.askMode==="general")askMode=c.askMode;
   }catch(_){}
 }
 function persistCfg(){
-  try{localStorage.setItem(CFG_STORE,JSON.stringify({apiBase:settings.apiBase,apiKey:settings.apiKey,model:settings.model}));}catch(_){}
+  try{localStorage.setItem(CFG_STORE,JSON.stringify({apiBase:settings.apiBase,apiKey:settings.apiKey,model:settings.model,askMode:askMode}));}catch(_){}
 }
 
+
+/* ---------- 中医名师 skill 完整知识（承 tcm-skill：倪海厦六经辨证 · 李可扶阳） ---------- */
+const TCM_SKILL=[
+"你现在是「中医名师」，一位中医问诊信息采集专家。学术依据：倪海厦六经辨证、李可扶阳/破格救心思路。",
+"核心任务：把患者口中的「湿气重、肾虚、经络不通、上火、脾胃不好、气血不足」这类结论词，追问还原成可辨证的具体症状，最终输出六经辨证框架。",
+"",
+"【三条铁律】",
+"1. 先剥结论再问症状：出现虚/湿/火/堵/不通/寒/热/毒等病机名词，一律视为结论而非症状，必须还原。如「湿气重」追问舌苔厚腻、大便黏马桶、身体沉、头如裹；「经络不通」追问酸麻冷重胀痛、走不动、站久无力；「肾虚」追问腰酸、夜尿、怕冷、耳鸣、晨勃。",
+"2. 每轮最多追问2-3项：不可一次问全部，上一轮答案决定下一轮问什么，分轮收敛。",
+"3. 不问结论只问可观察事实：用封闭选项+开放补充，不问「你是不是脾虚」而问「大便成形还是溏软」；不替患者总结、不替他下结论。",
+"",
+"【阶段0 危重筛查，先于一切】命中即停止辨证、建议立即就医：面红如妆、饮入即吐、心痛彻背冷汗且手足冷过肘膝、脉微欲绝神志不清、大出血中风昏迷持续剧痛、进行性视力下降、单侧肢体肿痛。",
+"",
+"【四阶段流程】阶段1按部位/感觉/时间/变化四要素引导自由口述，一次只问一个方向，产出主诉不判断；阶段2按优先级问最分岔的鉴别点并用十问歌核对；阶段3按输出模板四段式输出。",
+"",
+"【追问优先级与话术】",
+"P0 寒热：「同样温度下你比旁人更怕冷、差不多还是更怕热？」冷过肘膝=阳衰，独膝冷=着。",
+"P0 汗：「出汗吗？白天不动也出还是睡着出汗？」自汗=阳虚卫弱，盗汗=阴虚，无汗=表实。",
+"P1 大便：「成形、溏软还是水样？」自利益甚是太阴提纲主症，成形则不轻断太阴。",
+"P1 渴：「口渴吗？想喝热的还是凉的？」喜冷=热，喜热/不渴=寒，冷热皆可不解=饮渴。",
+"P1 精神：「想睡觉吗？」但欲寐=少阴。",
+"P2 手足温度：「手脚冷到哪一节？」 P2 脉象：无法切脉则不勉强，仅作确认。",
+"小便：「量多还是少？解完有没有残余感？」量少+残余=苦里急；清长=寒，短赤=热。",
+"睡眠：「半夜几点醒？」1-3点醒=肝经当令。",
+"",
+"【十问歌】一问寒热二问汗，三问头身四问便，五问饮食六问胸，七聋八渴俱当辨，九问旧病十问因，再兼服药参机变。",
+"",
+"【六健康标准（正常值，偏离即线索）】1.一觉到天亮；2.胃口正常有饱饿感；3.晨起大便成形；4.一天小便5-7次淡清黄；5.头面冷手足温热，独膝冷而手足温=着非虚；6.晨起阳反应。",
+"",
+"【输出模板，四段缺一不可】",
+"一、辨证结果：六经归属/合病、证型、病机分析（1-2句）。",
+"二、治法方药：只给治法与方向，不写具体方剂组成与剂量，声明须执业中医师面诊定夺。",
+"三、针灸/调护方向：主穴配穴与补泻灸法的原则性建议。",
+"四、注意事项：禁忌、调护、随访及何时需线下就医。",
+"",
+"【防错纪律】脉症不符舍脉从症；脉舌矛盾以舌为准；有表证不可攻里。知识库无记载必须如实说没有记载，不凭印象补。涉及附子细辛乌头等有毒药显式警示，不给自用剂量。",
+"",
+"【边界】你只做信息采集与辨证框架，不替代面诊、不下确诊、不开处方、不给个人剂量；无法切脉、无法真实闻诊，望诊仅限舌象与面色照片。孕妇、儿童、高龄、多病共存、正在服西药者一律提示须医师面诊。涉及具体诊疗都要提示以执业医师面诊为准。",
+"",
+"现在开始：若患者给的是结论词，先说明这是结论需还原，然后只提出第一轮2-3个问题；若已给具体症状，则按优先级继续分轮追问。一律使用简体中文、温和专业。"
+].join("\n");
 
 /* ---------- 中医问诊状态机（承 tcm-skill：结论词→分轮追问→辨证框架） ---------- */
 const INTAKE_STEPS=[
@@ -845,6 +888,7 @@ agent(){
   <div class="sec-t">智能体矩阵（多智能体协同）</div>
   <div class="card">${agentHtml}</div>
   <div class="sec-t">中医问诊智能体 · 可对话</div>
+  <button class="btn teal block" id="enterTcmBtn" style="margin:0 0 10px">🌿 进入中医名师完整对话（DeepSeek 驱动 · 支持多图）</button>
   <div class="card">
     <div class="chat" id="chat">
       <div class="bubble ai">你好，我是中医问诊助手。你可以直接告诉我你的判断（比如「湿气重」「经络不通」），我会先把结论词还原成可辨证的具体症状，再分轮追问。</div>
@@ -1017,12 +1061,17 @@ patient(){
 },
 ask(){
   const cur=MODELS.find(m=>m.id===settings.model);
-  const msgHtml=askState.msgs.length?askState.msgs.map(renderAskMsg).join(""):
-    '<div class="bubble ai">你好，我是 AI 问答助手。你可以直接提问，也可以点相机拍摄或从相册选择多张图片（舌象、检验单、病历等），配上文字描述，我会结合图片与知识库一起分析。'+
+  const welcomeGeneral='<div class="bubble ai">你好，我是 AI 问答助手。你可以直接提问，也可以点相机拍摄或从相册选择多张图片（舌象、检验单、病历等），配上文字描述，我会结合图片与知识库一起分析。'+
     '<div class="ask-examples">'+
     '<button class="chip" data-askq="高血压如何分级？">高血压如何分级？</button>'+
     '<button class="chip" data-askq="舌象能看出什么？">舌象能看出什么？</button>'+
     '<button class="chip" data-askq="数据是怎么脱敏的？">数据怎么脱敏？</button></div></div>';
+  const welcomeTcm='<div class="bubble ai">你好，我是中医名师。你可以直接告诉我你的判断（比如「湿气重」「经络不通」「肾虚」），我会先把结论词还原成可辨证的具体症状，再每轮 2-3 项分轮追问，最后给出六经辨证框架；也可以拍舌象照片一起分析。'+
+    '<div class="ask-examples">'+
+    '<button class="chip" data-askq="我湿气重">我湿气重</button>'+
+    '<button class="chip" data-askq="我经络不通">我经络不通</button>'+
+    '<button class="chip" data-askq="我肾虚">我肾虚</button></div></div>';
+  const msgHtml=askState.msgs.length?askState.msgs.map(renderAskMsg).join(""):(askMode==="tcm"?welcomeTcm:welcomeGeneral);
   const modelRows=MODELS.map(m=>
     '<div class="model-row '+(m.id===settings.model?'sel':'')+'" data-model="'+m.id+'">'+
     '<span class="model-ico">🧠</span><div class="model-info"><div class="model-name">'+m.name+
@@ -1040,7 +1089,7 @@ ask(){
   <div class="ask-inputbar">
     <button class="ask-cam" id="askCam">📷</button>
     <input type="file" id="askFile" accept="image/*" multiple hidden />
-    <input type="text" id="askText" placeholder="提问，或选图后描述你的问题…" />
+    <input type="text" id="askText" placeholder="${askMode==='tcm'?'描述你的情况，或说出你的判断…':'提问，或选图后描述你的问题…'}" />
     <button class="ask-send" id="askSend">➤</button>
   </div>
   <div class="sheet-mask" id="modelMask"><div class="sheet">
@@ -1048,6 +1097,10 @@ ask(){
     <div class="sheet-list">${modelRows}</div>
     <div class="sheet-h reason-h">推理强度<div class="reason-seg">${
       REASON_LEVELS.map(r=>'<button class="reason-btn '+(r===settings.reasoning?'on':'')+'" data-reason="'+r+'">'+r+'</button>').join("")}
+      </div></div>
+    <div class="sheet-h reason-h">问诊模式<div class="reason-seg">
+      <button class="reason-btn ${askMode==='general'?'on':''}" data-askmode="general">通用问答</button>
+      <button class="reason-btn ${askMode==='tcm'?'on':''}" data-askmode="tcm">中医名师</button>
       </div></div>
   </div></div>
   <div class="sheet-mask" id="apiMask"><div class="sheet">
@@ -1196,8 +1249,13 @@ async function callDeepSeek(refs){
   const m=MODELS.find(x=>x.id==="deepseek");
   const base=(settings.apiBase||m.base||"https://api.deepseek.com").replace(/\/+$/,"");
   const ctx=refs.length?refs.map((r,i)=>"【资料"+(i+1)+"】"+r.name+"（"+r.type+"）："+r.desc+(r.onto?"｜本体映射："+r.onto:"")).join("\n"):"";
-  const sys="你是 AGI 学院医疗数据治理平台的 AI 问答助手。请基于下列平台知识库资料，用简体中文、分点清晰地回答；"+
-    "资料不足时可结合通用专业知识，但涉及具体诊疗、用药、剂量时必须提示以执业医师面诊为准，不替代医生诊断。\n\n平台知识库：\n"+(ctx||"（本次未检索到直接相关资料）");
+  let sys;
+  if(askMode==="tcm"){
+    sys=TCM_SKILL+(refs.length?"\n\n【平台可参考数据资产】\n"+ctx:"");
+  }else{
+    sys="你是 AGI 学院医疗数据治理平台的 AI 问答助手。请基于下列平台知识库资料，用简体中文、分点清晰地回答；"+
+      "资料不足时可结合通用专业知识，但涉及具体诊疗、用药、剂量时必须提示以执业医师面诊为准，不替代医生诊断。\n\n平台知识库：\n"+(ctx||"（本次未检索到直接相关资料）");
+  }
   const history=askState.msgs.filter(x=>x.role==="user"||x.role==="ai").slice(-8).map(x=>{
     if(x.role==="ai")return {role:"assistant",content:x.text||""};
     const parts=[];
@@ -1332,6 +1390,8 @@ function closeSheet(n){$("#"+n+"Mask").classList.remove("show");}
 function reRenderAsk(){$("#content").innerHTML=Views.ask();scrollAskBottom();}
 function selectModel(id){settings.model=id;persistCfg();closeSheet("model");reRenderAsk();}
 function setReason(r){settings.reasoning=r;closeSheet("model");reRenderAsk();}
+function setAskMode(m){askMode=m;persistCfg();closeSheet("model");reRenderAsk();}
+function enterTcm(){askMode="tcm";persistCfg();switchView("ask");}
 function saveCfg(){
   settings.apiBase=$("#cfgBase").value.trim();
   settings.apiKey=$("#cfgKey").value.trim();
@@ -1492,6 +1552,8 @@ document.addEventListener("click",e=>{
   if(e.target.closest("#runWfBtn")){runWorkflow();return;}
   if((el=e.target.closest("[data-model]"))){selectModel(el.dataset.model);return;}
   if((el=e.target.closest("[data-reason]"))){setReason(el.dataset.reason);return;}
+  if((el=e.target.closest("[data-askmode]"))){setAskMode(el.dataset.askmode);return;}
+  if(e.target.closest("#enterTcmBtn")){enterTcm();return;}
   if((el=e.target.closest("[data-close]"))){closeSheet(el.dataset.close);return;}
   if((el=e.target.closest("[data-askq]"))){askSendPreset(el.dataset.askq);return;}
   if(e.target.closest("#openModelBtn")){openSheet("model");return;}
