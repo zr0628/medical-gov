@@ -1,0 +1,1203 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>岐治 · 多元本体医疗 AI 数据治理平台</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%232f6fc0'/%3E%3Cpath d='M42 26h16v48H42zM26 42h48v16H26z' fill='white'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#eef3fb; --card:#ffffff; --ink:#16233b; --sub:#5b6b86; --line:#e3eaf4;
+  --blue:#2f6fc0; --blue2:#5aa9f5; --blue-d:#214f92;
+  --teal:#12a594; --teal-d:#0c7d70;
+  --gold:#e8a13a; --green:#2fae63; --red:#e8455a; --amber:#f59e0b; --purple:#7c6cf0;
+  --shadow:0 8px 24px rgba(24,48,92,.10);
+  --safe-b:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;height:100%;}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;
+  background:var(--bg);color:var(--ink);font-size:14px;line-height:1.55;overflow:hidden;}
+#app{position:relative;height:100%;max-width:480px;margin:0 auto;background:var(--bg);display:flex;flex-direction:column;}
+/* 顶栏 */
+.topbar{flex:0 0 auto;padding:14px 16px 12px;color:#fff;position:relative;overflow:hidden;
+  background:linear-gradient(135deg,#163a6e 0%,#1f57a0 55%,#12768c 100%);}
+.topbar::after{content:"";position:absolute;right:-40px;top:-40px;width:150px;height:150px;border-radius:50%;
+  background:radial-gradient(circle,rgba(255,255,255,.18),transparent 70%);}
+.brand{display:flex;align-items:center;gap:9px;}
+.brand .logo{width:34px;height:34px;border-radius:10px;background:rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center;font-size:19px;}
+.brand b{font-size:16px;letter-spacing:.5px;}
+.brand .ver{font-size:10px;background:rgba(255,255,255,.22);border-radius:6px;padding:1px 6px;margin-left:2px;}
+.topbar .sub{font-size:11px;opacity:.85;margin-top:7px;position:relative;}
+/* 内容滚动区 */
+.content{flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 13px 16px;}
+.page{display:none;animation:fade .28s ease;}
+.page.on{display:block;}
+@keyframes fade{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:none;}}
+/* 卡片 */
+.card{background:var(--card);border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow);border:1px solid var(--line);}
+.card h3{margin:0 0 10px;font-size:15px;display:flex;align-items:center;gap:7px;}
+.card h3 .ico{font-size:17px;}
+.card h3 .more{margin-left:auto;font-size:11px;color:var(--blue);font-weight:700;}
+.sec-t{font-size:12px;font-weight:800;color:var(--sub);margin:14px 4px 8px;letter-spacing:.5px;}
+/* 指标网格 */
+.kpi-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;}
+.kpi{background:var(--card);border-radius:14px;padding:12px;box-shadow:var(--shadow);border:1px solid var(--line);position:relative;overflow:hidden;}
+.kpi .v{font-size:22px;font-weight:900;letter-spacing:.5px;}
+.kpi .l{font-size:11px;color:var(--sub);margin-top:2px;}
+.kpi .d{font-size:10px;font-weight:800;margin-top:4px;display:inline-block;padding:1px 6px;border-radius:6px;}
+.kpi .d.up{color:var(--green);background:#e7f7ee;}
+.kpi .d.warn{color:var(--amber);background:#fdf3e2;}
+.kpi .barline{position:absolute;left:0;top:0;bottom:0;width:4px;}
+/* 流水线 */
+.flow{display:flex;align-items:center;gap:0;overflow-x:auto;padding-bottom:4px;}
+.fstep{flex:0 0 auto;text-align:center;width:62px;position:relative;}
+.fstep .dot{width:38px;height:38px;border-radius:50%;margin:0 auto 6px;display:flex;align-items:center;justify-content:center;font-size:16px;
+  background:#eef3fb;color:var(--sub);border:2px solid var(--line);}
+.fstep.done .dot{background:linear-gradient(135deg,var(--blue2),var(--blue));color:#fff;border-color:transparent;}
+.fstep.active .dot{background:linear-gradient(135deg,#36d6c2,#12a594);color:#fff;border-color:transparent;animation:pulse 1.2s infinite;}
+.fstep .t{font-size:10px;color:var(--sub);font-weight:700;}
+.fstep:not(:last-child)::after{content:"›";position:absolute;right:-7px;top:9px;color:#b6c4d8;font-size:18px;font-weight:900;}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(18,165,148,.5);}70%{box-shadow:0 0 0 9px rgba(18,165,148,0);}100%{box-shadow:0 0 0 0 rgba(18,165,148,0);}}
+/* 快捷入口 */
+.quick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;}
+.qitem{text-align:center;padding:10px 4px;border-radius:13px;background:#f6f9fd;border:1px solid var(--line);}
+.qitem .e{font-size:21px;}
+.qitem .t{font-size:10px;color:var(--sub);font-weight:700;margin-top:3px;}
+/* 列表行 */
+.row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);}
+.row:last-child{border-bottom:none;}
+.row .av{width:36px;height:36px;border-radius:11px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;font-size:16px;color:#fff;}
+.row .main{flex:1;min-width:0;}
+.row .main .n{font-weight:800;font-size:13px;}
+.row .main .s{font-size:11px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.row .right{flex:0 0 auto;text-align:right;}
+/* 标签 */
+.tag{display:inline-block;font-size:10px;font-weight:800;padding:2px 7px;border-radius:6px;}
+.tag.b{background:#e8f1fd;color:var(--blue);}
+.tag.t{background:#e2f6f3;color:var(--teal-d);}
+.tag.g{background:#e7f7ee;color:var(--green);}
+.tag.r{background:#fde9ec;color:var(--red);}
+.tag.a{background:#fdf3e2;color:#b97a12;}
+.tag.p{background:#efecfe;color:var(--purple);}
+.tag.gray{background:#eef1f6;color:var(--sub);}
+/* 按钮 */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:none;border-radius:11px;padding:10px 14px;font-size:13px;font-weight:800;color:#fff;
+  background:linear-gradient(180deg,var(--blue2),var(--blue));box-shadow:0 4px 0 var(--blue-d);}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--blue-d);}
+.btn.ghost{background:#eef3fb;color:var(--blue);box-shadow:none;border:1px solid var(--line);}
+.btn.teal{background:linear-gradient(180deg,#36d6c2,#12a594);box-shadow:0 4px 0 var(--teal-d);}
+.btn.block{width:100%;}
+.btn.sm{padding:6px 10px;font-size:11px;border-radius:9px;}
+/* 表格字段 */
+.field{border:1px solid var(--line);border-radius:11px;padding:9px 10px;margin-bottom:8px;background:#fafcff;}
+.field .top{display:flex;align-items:center;gap:7px;}
+.field .fname{font-weight:800;font-size:12px;font-family:"SF Mono",Consolas,monospace;}
+.field .ftype{font-size:10px;color:var(--sub);}
+.field .fann{font-size:11px;color:var(--sub);margin-top:4px;}
+.field .map{margin-top:7px;padding:7px 9px;border-radius:9px;background:linear-gradient(90deg,#e2f6f3,#e8f1fd);font-size:11px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+.field .map .arrow{color:var(--sub);}
+/* canvas 容器 */
+.canvas-wrap{position:relative;background:linear-gradient(180deg,#0f2244,#0a1830);border-radius:14px;overflow:hidden;border:1px solid #1d3a66;}
+.canvas-wrap canvas{display:block;width:100%;}
+.canvas-legend{display:flex;flex-wrap:wrap;gap:7px 12px;margin-top:10px;}
+.canvas-legend .lg{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--sub);font-weight:700;}
+.canvas-legend .sw{width:11px;height:11px;border-radius:4px;}
+/* 进度条 */
+.pbar{height:9px;background:#eef1f6;border-radius:6px;overflow:hidden;}
+.pbar .f{height:100%;border-radius:6px;}
+/* 对话 */
+.chat{display:flex;flex-direction:column;gap:10px;}
+.bubble{max-width:84%;padding:10px 12px;border-radius:14px;font-size:13px;}
+.bubble.ai{background:#f0f5fc;color:var(--ink);align-self:flex-start;border-bottom-left-radius:4px;}
+.bubble.me{background:linear-gradient(135deg,var(--blue2),var(--blue));color:#fff;align-self:flex-end;border-bottom-right-radius:4px;}
+.bubble .who{font-size:10px;font-weight:800;opacity:.7;margin-bottom:3px;}
+.chat-ops{display:flex;flex-wrap:wrap;gap:7px;margin-top:4px;}
+.chat-ops .chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 12px;font-size:12px;font-weight:700;color:var(--blue);}
+.agent-card{display:flex;align-items:center;gap:10px;padding:10px;border-radius:12px;background:#f6f9fd;margin-bottom:8px;border:1px solid var(--line);}
+.agent-card .aico{width:38px;height:38px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:18px;color:#fff;flex:0 0 auto;}
+.agent-card .info{flex:1;}
+.agent-card .info .n{font-size:13px;font-weight:800;}
+.agent-card .info .s{font-size:11px;color:var(--sub);}
+.stat-dot{width:9px;height:9px;border-radius:50%;}
+.stat-dot.on{background:var(--green);box-shadow:0 0 0 3px #e7f7ee;}
+/* 脱敏对比 */
+.mask-demo{padding:9px 0;border-bottom:1px solid var(--line);}
+.mask-demo:last-child{border-bottom:none;}
+.mask-demo .mt{font-size:11px;font-weight:800;color:var(--sub);margin-bottom:5px;}
+.mask-demo .mrow{display:flex;align-items:center;gap:8px;}
+.mask-demo .raw{flex:1;font-size:11px;padding:7px 9px;border-radius:9px;background:#fde9ec;color:#9a2b3a;word-break:break-all;}
+.mask-demo .out{flex:1;font-size:11px;padding:7px 9px;border-radius:9px;background:#e7f7ee;color:#1c7a45;word-break:break-all;}
+.mask-demo .arrow{color:var(--sub);font-weight:900;flex:0 0 auto;}
+/* 成果文档（details） */
+.doc{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:11px;box-shadow:var(--shadow);overflow:hidden;}
+.doc summary{list-style:none;display:flex;align-items:center;gap:10px;padding:13px 14px;cursor:pointer;}
+.doc summary::-webkit-details-marker{display:none;}
+.doc .doc-ico{width:38px;height:38px;border-radius:11px;background:#eef3fb;display:flex;align-items:center;justify-content:center;font-size:18px;flex:0 0 auto;}
+.doc .doc-main{flex:1;min-width:0;}
+.doc .doc-title{font-size:14px;font-weight:900;}
+.doc .doc-sub{font-size:11px;color:var(--sub);margin-top:2px;}
+.doc .doc-toggle{font-size:14px;color:var(--blue);font-weight:900;flex:0 0 auto;transition:transform .25s;}
+.doc[open] .doc-toggle{transform:rotate(180deg);}
+.doc .doc-body{padding:2px 14px 14px;border-top:1px solid var(--line);}
+.doc .doc-sec{margin-top:10px;}
+.doc .doc-h{font-size:13px;font-weight:900;color:var(--blue);margin-bottom:4px;}
+.doc .doc-body p{font-size:12px;color:#33415c;margin:6px 0;line-height:1.6;}
+/* 底部导航 */
+.tabbar{flex:0 0 auto;display:flex;background:#fff;border-top:1px solid var(--line);padding-bottom:var(--safe-b);box-shadow:0 -4px 16px rgba(24,48,92,.07);}
+.tabbar .tab{flex:1;border:none;background:none;padding:8px 2px 7px;display:flex;flex-direction:column;align-items:center;gap:2px;color:#9aa8bd;font-size:10px;font-weight:800;}
+.tabbar .tab .ti{font-size:20px;}
+.tabbar .tab.on{color:var(--blue);}
+.tabbar .tab.on .ti{transform:translateY(-1px);}
+/* 提示条 */
+.notice{font-size:11px;color:var(--sub);background:#f0f5fc;border-radius:10px;padding:9px 11px;display:flex;gap:7px;}
+.notice.warn{background:#fdf3e2;color:#9a6a1c;}
+.toast{position:fixed;left:50%;top:14%;transform:translateX(-50%);background:rgba(20,30,52,.92);color:#fff;font-size:12px;font-weight:700;padding:9px 16px;border-radius:10px;z-index:99;opacity:0;transition:opacity .25s;pointer-events:none;max-width:80%;text-align:center;}
+.toast.show{opacity:1;}
+.pbar span{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#36d6c2,#12a594);}
+.canvas-legend i{width:11px;height:11px;border-radius:4px;display:inline-block;}
+/* 质量规则卡片 */
+.qrule{border:1px solid var(--line);border-radius:12px;padding:11px;margin-bottom:10px;background:#fafcff;}
+.qrule:last-child{margin-bottom:0;}
+.qrule .qh{display:flex;align-items:center;gap:8px;}
+.qrule .qh b{flex:1;font-size:13px;}
+.qrule .qf{display:flex;align-items:center;justify-content:space-between;margin-top:8px;gap:8px;}
+/* RAG */
+.rag-input{width:100%;border:1px solid var(--line);border-radius:11px;padding:11px 12px;font-size:13px;background:#fafcff;outline:none;box-sizing:border-box;}
+.rag-input:focus{border-color:var(--blue);}
+.rag-results{margin-top:10px;display:flex;flex-direction:column;gap:9px;max-height:340px;overflow-y:auto;}
+.rag-hit{border:1px solid var(--line);border-radius:11px;padding:10px 11px;background:#fafcff;}
+.rag-hit .rh-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;}
+.rag-hit .rh-src{font-size:10px;color:var(--sub);margin-top:5px;}
+/* 系统卡片可点击 */
+.sys-row{cursor:pointer;border-radius:10px;transition:background .15s;}
+.sys-row:active{background:#f0f5fc;}
+/* 系统头部 */
+.sys-head .sys-meta-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:13px 0;}
+.sys-meta-grid div{background:#f6f9fd;border:1px solid var(--line);border-radius:11px;padding:9px 4px;text-align:center;}
+.sys-meta-grid b{display:block;font-size:17px;font-weight:900;color:var(--blue);}
+.sys-meta-grid span{font-size:10px;color:var(--sub);}
+.btn:disabled{opacity:.6;}
+/* 工作流节点 */
+.wf-node{display:flex;gap:10px;align-items:flex-start;}
+.wf-state{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;}
+.wf-ico{width:38px;height:38px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:17px;
+  background:#eef1f6;border:1px solid var(--line);}
+.wf-body{flex:1;min-width:0;padding-bottom:2px;}
+.wf-top{display:flex;align-items:center;gap:8px;}
+.wf-top b{font-size:13px;}
+.wf-by{font-size:10px;color:#fff;background:var(--blue);border-radius:6px;padding:1px 7px;font-weight:700;}
+.wf-desc{font-size:11px;color:var(--sub);margin-top:3px;line-height:1.5;}
+.wf-meta{margin-top:3px;font-size:10px;}
+.wf-badge{flex:0 0 auto;width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-weight:900;font-size:13px;background:#eef1f6;color:var(--sub);}
+.wf-link{width:2px;height:18px;background:var(--line);margin-left:18px;}
+.wf-link.lit{background:linear-gradient(180deg,#36d6c2,#12a594);}
+.wf-node.ok .wf-ico{background:#e7f7ee;border-color:#bfe6d2;}
+.wf-node.ok .wf-badge{background:#12a594;color:#fff;}
+.wf-node.run .wf-ico{background:#e2f6f3;border-color:#9fe0d8;}
+.wf-node.run .wf-badge{background:#12a594;color:#fff;}
+.wf-node.run .wf-top b{color:var(--teal-d);}
+.spin{display:inline-block;animation:spin 1s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+/* 运行日志终端 */
+.term{background:#0a1830;border:1px solid #1d3a66;border-radius:13px;padding:11px 12px;max-height:240px;overflow-y:auto;
+  font-family:"SF Mono",Consolas,monospace;margin-bottom:12px;}
+.term-line{font-size:11px;line-height:1.7;color:#9fb4d4;word-break:break-all;}
+.term-line.info{color:#5aa9f5;}
+.term-line.run{color:#e8c15a;}
+.term-line.ok{color:#46d39a;}
+.term-line.muted{color:#6b7f9e;}
+.muted{color:var(--sub);font-size:11px;}
+.center{text-align:center;}
+/* AI 问答全屏布局 */
+body.ask-mode .topbar,body.ask-mode .tabbar{display:none;}
+body.ask-mode .content{padding:0;overflow:hidden;display:flex;flex-direction:column;height:100vh;height:100dvh;}
+.ask-entry{cursor:pointer;}
+.ask-entry:active{background:#f0f5fc;}
+.ask-topbar{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 8px) 10px 8px;background:#fff;border-bottom:1px solid var(--line);}
+.ask-back{width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:#f6f9fd;font-size:18px;font-weight:900;color:var(--blue);}
+.ask-model{flex:1;display:flex;align-items:center;gap:7px;background:#f0f5fc;border-radius:10px;padding:7px 11px;cursor:pointer;}
+.ask-model .mname{font-weight:800;font-size:13px;flex:1;}
+.ask-model .mrate{font-size:10px;color:var(--teal-d);font-weight:800;}
+.ask-model .mcar{color:var(--sub);font-size:12px;}
+.ask-set{width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:#f6f9fd;font-size:16px;}
+.ask-chat{flex:1 1 auto;overflow-y:auto;padding:13px;display:flex;flex-direction:column;gap:10px;background:#f4f7fb;}
+.ask-inputbar{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:8px 10px calc(env(safe-area-inset-bottom) + 8px);background:#fff;border-top:1px solid var(--line);}
+.ask-cam{width:40px;height:40px;border-radius:11px;border:1px solid var(--line);background:#f0f5fc;font-size:18px;flex:0 0 auto;}
+#askText{flex:1;border:1px solid var(--line);border-radius:11px;padding:10px 12px;font-size:13px;background:#fafcff;outline:none;}
+#askText:focus{border-color:var(--blue);}
+.ask-send{width:40px;height:40px;border-radius:11px;border:none;background:linear-gradient(135deg,#36d6c2,#12a594);color:#fff;font-size:16px;flex:0 0 auto;}
+.ask-img{max-width:160px;border-radius:10px;display:block;margin-bottom:6px;}
+.ask-refs{margin-top:8px;display:flex;flex-wrap:wrap;gap:5px;}
+.ref-chip{font-size:10px;background:#eef3fb;color:var(--blue);border-radius:6px;padding:2px 7px;}
+.ask-sign{margin-top:8px;font-size:10px;color:var(--sub);border-top:1px solid var(--line);padding-top:6px;}
+.ask-examples{margin-top:9px;display:flex;flex-wrap:wrap;gap:6px;}
+/* 底部弹层 */
+.sheet-mask{position:fixed;inset:0;background:rgba(10,20,40,.5);display:none;align-items:flex-end;z-index:80;}
+.sheet-mask.show{display:flex;animation:maskin .2s;}
+@keyframes maskin{from{opacity:0;}to{opacity:1;}}
+.sheet{background:#fff;width:100%;border-radius:18px 18px 0 0;max-height:82vh;display:flex;flex-direction:column;animation:sheetup .25s ease;}
+@keyframes sheetup{from{transform:translateY(100%);}to{transform:none;}}
+.sheet-h{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;padding:14px 16px;font-size:14px;font-weight:900;border-bottom:1px solid var(--line);}
+.sheet-x{color:var(--sub);font-size:15px;}
+.sheet-list{flex:1 1 auto;overflow-y:auto;padding:6px 0;}
+.model-row{display:flex;align-items:center;gap:10px;padding:10px 16px;}
+.model-row:active{background:#f6f9fd;}
+.model-row.sel{background:#f0faf8;}
+.model-ico{width:32px;height:32px;border-radius:9px;background:#eef3fb;display:flex;align-items:center;justify-content:center;font-size:15px;flex:0 0 auto;}
+.model-info{flex:1;min-width:0;}
+.model-name{font-size:13px;font-weight:800;display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+.model-tag{font-size:9px;font-weight:800;color:#b97a12;background:#fdf3e2;border-radius:5px;padding:1px 6px;}
+.model-vendor{font-size:10px;color:var(--sub);margin-top:2px;}
+.model-rate{font-size:11px;color:var(--teal-d);font-weight:800;flex:0 0 auto;}
+.model-check{color:var(--teal-d);font-weight:900;flex:0 0 auto;}
+.reason-h{justify-content:space-between;}
+.reason-seg{display:flex;gap:6px;}
+.reason-btn{border:1px solid var(--line);background:#f6f9fd;border-radius:9px;padding:6px 14px;font-size:12px;font-weight:800;color:var(--sub);}
+.reason-btn.on{background:var(--blue);color:#fff;border-color:var(--blue);}
+.cfg-label{font-size:11px;font-weight:800;color:var(--sub);padding:12px 16px 5px;}
+.cfg-input{margin:0 16px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px;outline:none;}
+.cfg-input:focus{border-color:var(--blue);}
+.cfg-note{font-size:10px;color:var(--sub);padding:10px 16px;line-height:1.6;}
+#cfgSave{margin:6px 16px 16px;}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="topbar">
+    <div class="brand">
+      <span class="logo">⚕️</span>
+      <b>岐治 · 医疗数据治理</b>
+      <span class="ver">v1.0</span>
+    </div>
+    <div class="sub">多元本体 · 知识图谱 · RAG · 多智能体协同 ｜ 命题单位：东南大学附属中大医院</div>
+  </div>
+  <div class="content" id="content"></div>
+  <div class="tabbar">
+    <button class="tab on" data-view="home"><span class="ti">🏠</span>总览</button>
+    <button class="tab" data-view="data"><span class="ti">🗂️</span>数据</button>
+    <button class="tab" data-view="onto"><span class="ti">🕸️</span>本体</button>
+    <button class="tab" data-view="quality"><span class="ti">✅</span>质量</button>
+    <button class="tab" data-view="agent"><span class="ti">🤖</span>智能体</button>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+"use strict";
+/* ===== 应用逻辑（数据驱动，纯原生 JS） ===== */
+const $=s=>document.querySelector(s);
+const $$=s=>Array.from(document.querySelectorAll(s));
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.add("show");clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove("show"),1800);}
+
+/* ---------- 数据源系统 ---------- */
+const SYSTEMS=[
+  {id:"his", name:"HIS 医院信息系统", icon:"🏥", color:"#2f6fc0", tables:12, fields:186, desc:"挂号、就诊、收费、患者主索引"},
+  {id:"emr", name:"EMR 电子病历", icon:"📋", color:"#12a594", tables:18, fields:342, desc:"病案首页、诊断、医嘱、病程记录"},
+  {id:"lis", name:"LIS 检验系统", icon:"🧪", color:"#7c6cf0", tables:9, fields:214, desc:"检验申请、结果、参考区间"},
+  {id:"pacs", name:"PACS 影像系统", icon:"🩻", color:"#e8a13a", tables:7, fields:128, desc:"影像检查、影像索引、报告"},
+  {id:"path", name:"病理信息系统", icon:"🔬", color:"#e8455a", tables:5, fields:96, desc:"病理标本、诊断、分子标记"},
+  {id:"tcm", name:"中医智能诊疗系统", icon:"🌿", color:"#2fae63", tables:8, fields:143, desc:"四诊采集、舌象、辨证、六经"}
+];
+
+/* ---------- 元数据：表与字段（含字段语义识别 + 本体映射） ---------- */
+const TABLES=[
+  {source:"his", name:"patient_master", cn:"患者主索引表", fields:[
+    {name:"PAT_ID", type:"varchar(32)", ann:"患者唯一标识", sample:"P20260001", sens:0, map:"患者 · 患者ID"},
+    {name:"NAME", type:"varchar(20)", ann:"姓名", sample:"张**", sens:3, map:"患者 · 姓名"},
+    {name:"ID_CARD", type:"varchar(18)", ann:"身份证号", sample:"3201**********0817", sens:4, map:"患者 · 证件号"},
+    {name:"PHONE", type:"varchar(11)", ann:"联系电话", sample:"138****5678", sens:3, map:"患者 · 联系电话"},
+    {name:"GENDER", type:"char(1)", ann:"性别", sample:"男", sens:1, map:"患者 · 性别"},
+    {name:"BIRTH_DT", type:"date", ann:"出生日期", sample:"1990-05-12", sens:2, map:"患者 · 出生日期"}
+  ]},
+  {source:"emr", name:"diag_record", cn:"诊断记录表", fields:[
+    {name:"PAT_ID", type:"varchar(32)", ann:"患者唯一标识", sample:"P20260001", sens:0, map:"患者 · 患者ID"},
+    {name:"VISIT_NO", type:"varchar(24)", ann:"就诊流水号", sample:"V20260612008", sens:0, map:"就诊 · 就诊ID"},
+    {name:"ICD10", type:"varchar(8)", ann:"诊断编码（ICD-10）", sample:"I10.x00", sens:0, map:"诊断 · ICD-10编码"},
+    {name:"DIAG_NAME", type:"varchar(50)", ann:"诊断名称", sample:"原发性高血压", sens:0, map:"诊断 · 诊断名称"},
+    {name:"DIAG_TYPE", type:"char(1)", ann:"诊断类型（主/次）", sample:"主诊断", sens:0, map:"诊断 · 诊断类型"}
+  ]},
+  {source:"lis", name:"lab_result", cn:"检验结果表", fields:[
+    {name:"VISIT_NO", type:"varchar(24)", ann:"就诊流水号", sample:"V20260612008", sens:0, map:"就诊 · 就诊ID"},
+    {name:"WBC", type:"decimal(6,2)", ann:"白细胞计数（缩写）", sample:"6.82 10^9/L", sens:0, map:"检验 · 白细胞"},
+    {name:"HGB", type:"decimal(6,2)", ann:"血红蛋白（缩写）", sample:"142 g/L", sens:0, map:"检验 · 血红蛋白"},
+    {name:"LAB_VALUE", type:"decimal(10,3)", ann:"检验结果值", sample:"6.82", sens:0, map:"检验 · 结果值"},
+    {name:"REF_RANGE", type:"varchar(30)", ann:"参考区间", sample:"3.5~9.5", sens:0, map:"检验 · 参考区间"}
+  ]},
+  {source:"tcm", name:"tcm_visit", cn:"中医四诊辨证表", fields:[
+    {name:"VISIT_NO", type:"varchar(24)", ann:"就诊流水号", sample:"V20260612031", sens:0, map:"就诊 · 就诊ID"},
+    {name:"TONGUE", type:"varchar(100)", ann:"舌象描述", sample:"舌胖大、齿痕、苔白腻", sens:0, map:"中医 · 舌象"},
+    {name:"PULSE", type:"varchar(50)", ann:"脉象", sample:"脉浮缓", sens:0, map:"中医 · 脉象"},
+    {name:"SYNDROME", type:"varchar(50)", ann:"证型", sample:"痰饮 · 气化不利", sens:0, map:"中医 · 证型"},
+    {name:"MERIDIAN", type:"varchar(20)", ann:"六经归属", sample:"太阳经", sens:0, map:"中医 · 六经"}
+  ]}
+];
+
+/* ---------- 多元本体（节点 + 关系，用于知识图谱） ---------- */
+const GROUP_COLOR={core:"#5aa9f5", tcm:"#36d6c2"};
+const ONTO_NODES=[
+  {id:"patient",label:"患者",g:"core"},{id:"visit",label:"就诊",g:"core"},
+  {id:"diagnosis",label:"诊断",g:"core"},{id:"order",label:"医嘱",g:"core"},
+  {id:"lab",label:"检验检查",g:"core"},{id:"imaging",label:"影像",g:"core"},
+  {id:"surgery",label:"手术",g:"core"},{id:"mrf",label:"病案",g:"core"},
+  {id:"drug",label:"药品",g:"core"},
+  {id:"symptom",label:"症状",g:"tcm"},{id:"tongue",label:"舌象",g:"tcm"},
+  {id:"pulse",label:"脉象",g:"tcm"},{id:"syndrome",label:"证型",g:"tcm"},
+  {id:"meridian",label:"六经",g:"tcm"},{id:"pathogenesis",label:"病机",g:"tcm"}
+];
+const ONTO_EDGES=[
+  ["patient","visit","有"],["visit","diagnosis","包含"],["visit","order","开具"],
+  ["visit","lab","申请"],["visit","imaging","检查"],["visit","surgery","实施"],
+  ["visit","mrf","归档"],["order","drug","使用"],["diagnosis","syndrome","对应"],
+  ["symptom","pathogenesis","提示"],["tongue","syndrome","佐证"],["pulse","syndrome","佐证"],
+  ["pathogenesis","syndrome","演化为"],["syndrome","meridian","归属"],["symptom","syndrome","聚合"]
+];
+
+/* ---------- 质量规则与问题闭环 ---------- */
+const RULES=[
+  {dim:"完整性", name:"证件号非空", target:"patient_master.ID_CARD", total:12800, fail:36, status:"待闭环", level:"高"},
+  {dim:"规范性", name:"诊断编码符合 ICD-10", target:"diag_record.ICD10", total:24300, fail:128, status:"处理中", level:"中"},
+  {dim:"一致性", name:"跨系统主索引一致", target:"HIS/EMR/LIS", total:12800, fail:9, status:"待闭环", level:"高"},
+  {dim:"合理性", name:"检验值异常标记", target:"lab_result.LAB_VALUE", total:58600, fail:742, status:"已闭环", level:"中"},
+  {dim:"唯一性", name:"就诊流水号不重复", target:"*.VISIT_NO", total:31200, fail:0, status:"已闭环", level:"高"},
+  {dim:"时效性", name:"病历归档≤7天", target:"mrf", total:9600, fail:54, status:"处理中", level:"低"}
+];
+
+/* ---------- 数据血缘（表级流向） ---------- */
+const LINEAGE=[
+  ["HIS.patient","ODS.患者","抽取"],["EMR.diag_record","ODS.诊断","抽取"],
+  ["LIS.lab_result","ODS.检验","抽取"],["ODS.患者","DWD.标准患者","清洗脱敏"],
+  ["ODS.诊断","DWD.标准诊断","术语映射"],["DWD.标准患者","ADS.专病数据集","关联"],
+  ["DWD.标准诊断","ADS.专病数据集","关联"]
+];
+
+/* ---------- 分类分级与去标识化 ---------- */
+const MASK_RULES=[
+  {type:"姓名", raw:"张浩洋", out:"张*"},
+  {type:"身份证", raw:"320106199005120817", out:"3201**********0817"},
+  {type:"手机号", raw:"13851705678", out:"138****5678"},
+  {type:"住址", raw:"南京市鼓楼区丁家桥87号", out:"南京市鼓楼区"},
+  {type:"病历", raw:"诊断：高血压3级", out:"诊断：高血压[分级]"}
+];
+const TERM_MAP=[
+  ["WBC / 白细胞计数 / white blood cell","检验 · 白细胞"],
+  ["血压高 / 高血压 / elevated BP","诊断 · 高血压 I10"],
+  ["湿气重（结论词）","中医 · 病机（需还原）"],
+  ["舌淡胖有齿痕","中医 · 舌象"]
+];
+
+/* ---------- 多智能体协同 ---------- */
+const AGENTS=[
+  {icon:"🧭", color:"#2f6fc0", name:"元数据盘点智能体", role:"自动扫描数据源、识别字段语义", on:true},
+  {icon:"🕸️", color:"#12a594", name:"本体映射智能体", role:"术语标准化、构建对象关系", on:true},
+  {icon:"🔍", color:"#f59e0b", name:"质量检核智能体", role:"规则发现、异常检测、问题闭环", on:true},
+  {icon:"🛡️", color:"#e8455a", name:"安全合规智能体", role:"分类分级、去标识化、审计留痕", on:false},
+  {icon:"🌿", color:"#2fae63", name:"中医问诊智能体", role:"结论词还原、分轮追问、辨证框架", on:true}
+];
+
+/* ---------- RAG 检索知识库（语义字典 / 数据资产） ---------- */
+const RAG_INDEX=[
+  {name:"WBC", type:"检验字段", desc:"白细胞计数，来源 LIS.lab_result", onto:"检验 · 白细胞"},
+  {name:"HGB", type:"检验字段", desc:"血红蛋白，来源 LIS.lab_result", onto:"检验 · 血红蛋白"},
+  {name:"ICD10", type:"诊断编码", desc:"国际疾病分类第十版编码", onto:"诊断 · ICD-10编码"},
+  {name:"患者诊断数据", type:"数据资产", desc:"诊断记录表，含诊断名称与编码", onto:"诊断"},
+  {name:"舌象", type:"中医四诊", desc:"舌体、齿痕、苔色苔质描述", onto:"中医 · 舌象"},
+  {name:"证型", type:"中医辨证", desc:"病机演化为证型，归属六经", onto:"中医 · 证型"},
+  {name:"患者主索引", type:"数据资产", desc:"跨系统统一患者标识 PAT_ID", onto:"患者"},
+  {name:"去标识化", type:"安全合规", desc:"姓名/证件/电话脱敏规则", onto:"安全"},
+  {name:"高血压专病数据集", type:"专病数据集", desc:"含高血压分级、诊断、检验、用药与随访", onto:"诊断 · 高血压 I10"},
+  {name:"高血压分级标准", type:"医学知识", desc:"1级140-159/90-99，2级160-179/100-109，3级≥180/110", onto:"诊断 · 分级"},
+  {name:"质量检核规则", type:"治理规则", desc:"完整/规范/一致/合理/唯一/时效六维", onto:"质量"},
+  {name:"舌象图像识别", type:"多模态能力", desc:"识别舌色、齿痕、苔质并量化分析", onto:"中医 · 舌象"},
+  {name:"六经辨证框架", type:"中医辨证", desc:"症状还原后归属六经，输出辨证框架", onto:"中医 · 六经"}
+];
+const CATALOG=[
+  {name:"患者主索引标准数据集", layer:"ADS", n:12800, desc:"跨系统统一患者，已去标识化", tag:"可复用数据集"},
+  {name:"高血压专病诊疗数据集", layer:"专病", n:3600, desc:"诊断+检验+用药+随访全链路", tag:"专病数据集"},
+  {name:"中医四诊辨证数据集", layer:"中医", n:2100, desc:"舌象/脉象/证型/六经结构化", tag:"专病数据集"},
+  {name:"语义字典", layer:"标准", n:1109, desc:"字段到本体标准语义映射", tag:"语义字典"},
+  {name:"关系血缘图谱", layer:"标准", n:15, desc:"核心对象关系与数据流向", tag:"关系血缘"}
+];
+const AUDIT=[
+  {who:"数据工程师 李某", act:"导出高血压专病数据集", time:"2026-11-30 09:12", res:"已脱敏"},
+  {who:"科研人员 王某", act:"申请 RAG 检索诊断字段", time:"2026-11-30 10:05", res:"已授权"},
+  {who:"安全合规智能体", act:"拦截未脱敏身份证查询", time:"2026-11-30 10:41", res:"已阻断"}
+];
+
+/* ---------- 三份成果文档 ---------- */
+const DOCS=[
+{icon:"🗂️", title:"标准化数据集说明书", sub:"专病高质量数据集 · v1.0",
+sections:[
+ {h:"一、数据集概述",p:[
+  "名称：中西医结合专病标准化数据集（首批含高血压、中医辨证两个域）。",
+  "目标：面向科研与模型训练，提供结构统一、语义标准、质量可控、合规脱敏的高质量数据。",
+  "规模：覆盖患者 12,800 人、就诊 31,200 次、检验记录 58,600 条、中医四诊记录 2,100 条，共 59 张源表、1,109 个字段。"]},
+ {h:"二、数据来源与范围",p:[
+  "接入 HIS、EMR、LIS、PACS、病理、中医智能诊疗 6 类系统，涵盖患者、就诊、诊断、医嘱、检验检查、影像、手术、病案、药品及中医舌象、脉象、证型、六经等全量对象。",
+  "时间范围：近 3 个完整自然年；纳入标准：有完整就诊流水号且至少含一次诊断记录；排除标准：测试账号、重复主索引、关键标识缺失记录。"]},
+ {h:"三、标准与本体规范",p:[
+  "西医诊断采用 ICD-10，检验项目对齐 LOINC，药品采用国家药品编码；中医术语参照《中医临床诊疗术语》并建立舌/脉/证/六经本体。",
+  "字段统一命名为「对象 · 属性」标准语义（如 WBC → 检验 · 白细胞），通过术语本体映射消除同义词、缩写、口语差异。"]},
+ {h:"四、数据结构",p:[
+  "以患者主索引 PAT_ID 为主键、就诊流水号 VISIT_NO 为外键，按 ODS→DWD→ADS 三层组织。",
+  "ADS 层输出宽表：患者基线、诊断、检验、用药、随访、中医辨证各一套，字段级血缘可回溯至源系统。"]},
+ {h:"五、处理与版本管理",p:[
+  "流程：抽取 → 清洗 → 术语映射 → 标注 → 去标识化 → 质量检核 → 发布，每环节留痕。",
+  "采用语义化版本号（主.次.修订），记录数据快照、处理规则版本与责任人，支持回滚与增量更新。"]},
+ {h:"六、质量指标（量化）",p:[
+  "关键标识完整率 99.72%，诊断编码规范率 99.47%，跨系统主索引一致率 99.93%，就诊流水号唯一率 100%，综合质量评分 99.4 分。",
+  "异常数据进入闭环管理，复检通过后方可入库，已闭环问题占比 100%（含历史批次）。"]},
+ {h:"七、分类分级与合规",p:[
+  "字段按 L0–L4 五级分类；L3/L4 字段（姓名、证件、电话、病历）统一去标识化，姓名保留姓氏、证件保留前 6 后 4 位。",
+  "遵循个人信息保护与医疗数据安全相关法规，按最小必要授权，访问全程审计。"]}
+]},
+{icon:"📘", title:"行业解决方案白皮书", sub:"基于多元本体的医疗 AI 数据治理 · v1.0",
+sections:[
+ {h:"一、行业背景与痛点",p:[
+  "医院系统林立、数据孤岛严重；同名异义、异名同义普遍，英文缩写与口语化结论难以直接利用；数据质量参差、缺乏血缘，且面临严格的安全合规要求。",
+  "传统人工盘点成本高、周期长、易出错，难以支撑专病数据集建设与大模型训练。"]},
+ {h:"二、建设目标与总体思路",p:[
+  "以多元本体为语义中枢，自动盘点元数据、统一字段语义、构建对象关系与血缘、闭环治理质量、落实分类分级，输出可复用数据资产。",
+  "总体遵循「自动盘点—语义统一—关系建模—质量闭环—安全合规—资产服务」主线。"]},
+ {h:"三、总体架构",p:[
+  "数据层：多源系统接入与 ODS 落地；本体层：西医对象 + 中医辨证多元本体；治理层：语义识别、质量检核、脱敏、血缘。",
+  "智能体层：盘点、映射、质量、安全、中医问诊五类智能体协同；应用层：驾驶舱、资产目录、RAG 问答与专病数据集服务。"]},
+ {h:"四、关键技术",p:[
+  "多元本体与知识图谱：统一 15 类核心对象、15 类关系，支持对象关系推断。",
+  "字段语义识别：结合字段名、注释、样本、上下文识别核心资产并自动映射；大模型/多模态大模型支撑病历、影像、舌象理解。",
+  "RAG 检索增强：返回带出处的可信结果，抑制幻觉；多智能体协同实现治理任务自动编排与人工复核闭环。"]},
+ {h:"五、中西医结合特色",p:[
+  "引入中医问诊智能体，将「湿气重、经络不通、肾虚」等患者结论词还原为可辨证症状，分轮追问（每轮≤3 项具体选项），输出六经辨证框架。",
+  "严格保留边界：仅做采集与辨证框架，不替代医师诊断、不开处方与个人剂量。"]},
+ {h:"六、安全合规体系",p:[
+  "分类分级、去标识化、权限管控、审计留痕四位一体，支持私有化部署，满足等保与数据不出院要求。"]},
+ {h:"七、应用价值（量化）",p:[
+  "元数据盘点由人工数周缩短至小时级；字段映射自动化率约 85%，人工仅复核疑难项。",
+  "专病数据集交付周期由月级压缩至周级，数据可用率提升至 96% 以上，直接支撑科研立项与 AI 模型训练。"]},
+ {h:"八、推广路径",p:[
+  "先单院专病试点验证，再横向扩展病种与系统，最终形成区域级、跨机构的标准化数据治理与共享能力。"]}
+]},
+{icon:"🛠️", title:"部署实施方案", sub:"私有化部署 · 落地交付 · v1.0",
+sections:[
+ {h:"一、实施目标与范围",p:[
+  "在医院内网完成平台私有化部署，接入 6 类源系统，交付可演示平台、标准化数据集、白皮书与本方案，数据全程不出院。",
+  "范围含软件部署、数据接入、本体配置、安全策略、测试验收、培训与运维交接。"]},
+ {h:"二、部署架构",p:[
+  "采用内网私有化部署：应用服务、治理引擎、图数据库、关系库、对象存储分区部署，经统一网关与院内集成平台对接。",
+  "源系统只读接入，治理结果写入独立库，生产与治理网络逻辑隔离。"]},
+ {h:"三、软硬件要求（参考配置）",p:[
+  "应用节点：8 核 CPU / 32GB 内存 / 200GB SSD，2 节点起；图数据库节点：16 核 / 64GB / 500GB SSD。",
+  "数据库与存储：关系库 1TB、对象存储按影像容量规划（建议 10TB 起）；操作系统 Linux，支持国产 CPU/OS 适配。",
+  "本演示 H5 为纯静态单文件，任意 Web 服务器或对象存储托管即可，无需后端依赖。"]},
+ {h:"四、实施阶段计划",p:[
+  "阶段一（第 1–2 周）环境准备与需求确认；阶段二（第 3–5 周）系统部署与数据源接入。",
+  "阶段三（第 6–8 周）本体配置、语义映射与质量规则；阶段四（第 9–10 周）安全策略与脱敏、试运行。",
+  "阶段五（第 11–12 周）测试验收、培训与交付，共 12 周，设 5 个里程碑。"]},
+ {h:"五、数据接入与迁移",p:[
+  "优先只读视图/接口方式接入，避免影响生产；先全量初始化、后增量同步，提供对账与重跑机制。",
+  "历史数据分批治理，每批独立质量检核与版本归档。"]},
+ {h:"六、集成与接口",p:[
+  "通过院内集成平台（HL7/FHIR、数据库视图、消息队列）对接，统一接口鉴权与限流，接口变更纳入配置管理。"]},
+ {h:"七、安全与权限",p:[
+  "接入院方统一身份认证，按角色最小授权；L3/L4 字段强制脱敏，敏感操作二次审批并审计。",
+  "部署主机加固、传输加密、日志集中采集与定期备份。"]},
+ {h:"八、测试验收",p:[
+  "含功能、接口、性能、安全四类测试：核心接口响应 P95 ≤ 800ms，盘点任务支持百万字段级扩展。",
+  "验收以本方案量化指标为准（完整率、规范率、一致率、脱敏覆盖率 100%），控制台零错误、移动端适配通过。"]},
+ {h:"九、培训与运维",p:[
+  "面向数据管理员、业务科室、科研人员分角色培训；提供运维手册与应急预案，建立监控告警与定期巡检机制。"]},
+ {h:"十、风险与应对",p:[
+  "源系统接口不稳定→采用只读视图与重试；语义识别误差→人工复核闭环；数据泄露风险→脱敏、隔离与审计多重保障。"]}
+]}
+];
+
+/* ---------- 数据源系统工作流（可执行 DAG） ---------- */
+const WF_NODES=[
+  {icon:"🔌", name:"连接器测试", by:"集成引擎", desc:"建立 JDBC/只读连接，校验账号权限与网络可达"},
+  {icon:"📥", name:"元数据抽取", by:"元数据盘点智能体", desc:"抽取库表结构、字段类型、注释与样本数据"},
+  {icon:"🔤", name:"字段语义识别", by:"大模型 + 规则", desc:"结合字段名/注释/样本/上下文识别业务语义"},
+  {icon:"🕸️", name:"本体术语映射", by:"本体映射智能体", desc:"对齐 ICD-10 / LOINC / 中医本体，统一标准语义"},
+  {icon:"✅", name:"数据质量检核", by:"质量检核智能体", desc:"完整性、规范性、一致性、异常值多维检核"},
+  {icon:"🛡️", name:"去标识化", by:"安全合规智能体", desc:"L3/L4 敏感字段分类分级与脱敏处理"},
+  {icon:"🏗️", name:"标准化入仓", by:"治理引擎", desc:"按 ODS → DWD → ADS 分层模型加载"},
+  {icon:"🔗", name:"血缘注册与发布", by:"资产中心", desc:"注册字段级血缘、发布可复用数据资产"}
+];
+const wf={sysId:null, running:false, current:-1, states:[], logs:[]};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* ---------- 可对接大模型清单 ---------- */
+const MODELS=[
+  {id:"auto", name:"自动", vendor:"智能路由", rate:"免费", tag:"免费", n:0},
+  {id:"doubao-lite", name:"豆包 2.1 Lite", vendor:"字节跳动", rate:"0.01x", tag:"限时优惠", n:0.01},
+  {id:"doubao-pro", name:"豆包 2.1 Pro", vendor:"字节跳动", rate:"0.50x", tag:"", n:0.5},
+  {id:"deepseek", name:"DeepSeek V4.1 Flash", vendor:"深度求索", rate:"0.01x", tag:"限时优惠", n:0.01},
+  {id:"glm54", name:"GLM 5.4", vendor:"智谱 AI", rate:"0.80x", tag:"新上线", n:0.8},
+  {id:"qwen4", name:"Qwen 4 Max", vendor:"阿里巴巴", rate:"0.47x", tag:"新上线", n:0.47},
+  {id:"kimi-pro", name:"Kimi K3.1 Pro", vendor:"月之暗面", rate:"0.95x", tag:"", n:0.95},
+  {id:"kimi-fast", name:"Kimi K3.1 Pro 高速", vendor:"月之暗面", rate:"1.44x", tag:"", n:1.44},
+  {id:"kimi-k3", name:"Kimi K3", vendor:"月之暗面", rate:"1.48x", tag:"", n:1.48},
+  {id:"glm53", name:"GLM 5.3", vendor:"智谱 AI", rate:"0.80x", tag:"", n:0.8},
+  {id:"glm53flash", name:"GLM 5.3 Flash", vendor:"智谱 AI", rate:"0.08x", tag:"", n:0.08}
+];
+const REASON_LEVELS=["低","中","高"];
+const settings={model:"auto", reasoning:"高", apiBase:"", apiKey:""};
+const askState={msgs:[], imgData:null};
+
+
+/* ---------- 中医问诊状态机（承 tcm-skill：结论词→分轮追问→辨证框架） ---------- */
+const INTAKE_STEPS=[
+  {q:"你说的是一个判断，我先把它还原成具体表现。第一个问题：大便是什么情况？",
+   options:["成形，每天一次","溏软不成形","黏马桶、冲不干净"]},
+  {q:"收到。再对比一下手脚和膝盖的温度？",
+   options:["手脚温热、膝盖单独发凉","手脚冰凉、冷到肘膝","手脚都温热正常"]},
+  {q:"好的。那口渴和饮水习惯呢？",
+   options:["不太渴、喝什么水都行","口干舌燥、想喝冰的","喜热饮、喝水不多"]}
+];
+const intake={active:false, step:0, answers:[], term:""};
+function buildSyndrome(a){
+  const stool=a[0], limb=a[1], drink=a[2];
+  // 主路径：还原 tcm-skill 痰饮/气化不利示范；其余给方向性提示
+  if(stool.includes("黏马桶")&&limb.includes("膝盖单独发凉")&&drink.includes("不太渴")){
+    return {meridian:"太阳经 / 太阴经合病", syndrome:"痰饮 · 气化不利（水湿停聚）",
+      analysis:"大便黏、膝冷而手足温、不渴，提示并非肾虚或脾虚主证，而是水湿停聚、气化不行、津不上承，属「饮」类。",
+      direction:"温阳化气、健脾利湿（具体方药须执业中医师面诊辨证，本平台不开具处方与剂量）。"};
+  }
+  if(limb.includes("手脚冰凉")||stool.includes("溏软")){
+    return {meridian:"偏少阴 / 太阴", syndrome:"脾肾阳虚倾向（需面诊确认）",
+      analysis:"手足不温、便溏提示阳气不足可能，但需结合舌脉综合判断，不可仅凭问诊定论。",
+      direction:"建议尽快到正规医疗机构面诊，由中医师结合舌象脉象辨证，勿自行用药。"};
+  }
+  return {meridian:"待进一步辨证", syndrome:"暂无明显偏颇",
+    analysis:"现有回答未提示典型寒热虚实，建议补充舌象照片与睡眠、小便情况再判断。",
+    direction:"规律作息、清淡饮食；如有持续不适请面诊。"};
+}
+
+/* ================= 视图渲染 ================= */
+const totalTables=SYSTEMS.reduce((s,x)=>s+x.tables,0);
+const totalFields=SYSTEMS.reduce((s,x)=>s+x.fields,0);
+const totalChecks=RULES.reduce((s,x)=>s+x.total,0);
+const totalFails=RULES.reduce((s,x)=>s+x.fail,0);
+const qualityScore=(100*(1-totalFails/totalChecks)).toFixed(1);
+
+const Views={
+home(){
+  const kpis=[
+    {v:SYSTEMS.length,l:"接入数据源",d:"全部在线",cls:"up",c:"#2f6fc0"},
+    {v:totalTables,l:"数据表",d:"自动盘点",cls:"up",c:"#12a594"},
+    {v:totalFields,l:"字段元数据",d:"语义识别中",cls:"up",c:"#7c6cf0"},
+    {v:ONTO_NODES.length,l:"本体类 / "+ONTO_EDGES.length+"关系",d:"图谱已构建",cls:"up",c:"#2fae63"},
+    {v:qualityScore,l:"综合质量评分",d:"较上周+1.2",cls:"up",c:"#f59e0b"},
+    {v:"28",l:"可复用数据资产",d:"含4个专病集",cls:"warn",c:"#e8455a"}
+  ];
+  const kpiHtml=kpis.map(k=>
+    '<div class="kpi"><span class="barline" style="background:'+k.c+'"></span>'+
+    '<div class="v">'+k.v+'</div><div class="l">'+k.l+'</div>'+
+    '<span class="d '+k.cls+'">'+k.d+'</span></div>').join("");
+  const flow=["数据接入","元数据盘点","语义识别","本体映射","质量检核","资产发布"];
+  const flowHtml=flow.map((f,i)=>'<div class="fstep '+(i<4?'done':i===4?'active':'')+'"><div class="dot">'+
+    ["🔌","📋","🔤","🕸️","✅","📦"][i]+'</div><div class="t">'+f+'</div></div>').join("");
+  const quick=[
+    {e:"🔌",t:"数据接入",go:"data"},{e:"🛡️",t:"安全合规",go:"security"},
+    {e:"📦",t:"资产目录",go:"catalog"},{e:"🔎",t:"RAG检索",go:"rag"}
+  ];
+  const quickHtml=quick.map(q=>'<div class="qitem" data-go="'+q.go+'"><div class="e">'+q.e+'</div><div class="t">'+q.t+'</div></div>').join("");
+  const agentHtml=AGENTS.slice(0,4).map(a=>
+    '<div class="agent-card"><span class="aico" style="background:'+a.color+'">'+a.icon+'</span>'+
+    '<div class="info"><div class="n">'+a.name+'</div><div class="s">'+a.role+'</div></div>'+
+    '<span class="stat-dot '+(a.on?'on':'')+'"></span></div>').join("");
+  return `
+  <div class="kpi-grid">${kpiHtml}</div>
+  <div class="sec-t">治理流水线</div>
+  <div class="card"><div class="flow">${flowHtml}</div></div>
+  <div class="sec-t">快捷入口</div>
+  <div class="card"><div class="quick">${quickHtml}</div></div>
+  <div class="sec-t">多智能体协同</div>
+  <div class="card">${agentHtml}
+    <button class="btn teal block" data-go="agent" style="margin-top:8px">进入智能体工作台</button></div>
+  <div class="sec-t">成果中心</div>
+  <div class="card" data-go="docs">
+    <div class="row"><span class="av" style="background:#12a594">📄</span>
+      <div class="main"><div class="n">三份预期落地成果</div><div class="s">标准化数据集 · 解决方案白皮书 · 部署实施方案</div></div>
+      <span class="tag t">查看</span></div></div>
+  <div class="notice">ℹ️ 本平台为可演示原型，数据均为脱敏模拟数据，AI 推理在前端规则化呈现，不连接真实生产库。</div>`;
+},
+data(){
+  const sysHtml=SYSTEMS.map(s=>
+    '<div class="row sys-row" data-sys="'+s.id+'"><span class="av" style="background:'+s.color+'">'+s.icon+'</span>'+
+    '<div class="main"><div class="n">'+s.name+'</div><div class="s">'+s.desc+'</div></div>'+
+    '<div class="right"><span class="tag t">工作流 ›</span><div class="muted" style="margin-top:3px">'+s.tables+'表/'+s.fields+'字段</div></div></div>').join("");
+  const tblHtml=TABLES.map(t=>{
+    const sys=SYSTEMS.find(s=>s.id===t.source);
+    const fields=t.fields.map(f=>
+      '<div class="field"><div class="top"><span class="fname">'+f.name+'</span><span class="ftype">'+f.type+'</span>'+
+      '<span class="tag '+(f.sens>=3?'r':'gray')+'">敏感 L'+f.sens+'</span></div>'+
+      '<div class="fann">注释：'+f.ann+' ｜ 样本：'+f.sample+'</div>'+
+      '<div class="map"><span>🔤 语义识别</span><span class="arrow">→</span><b>'+f.map+'</b></div></div>').join("");
+    return '<div class="sec-t">'+sys.icon+' '+sys.name+' · '+t.cn+'（'+t.name+'）</div><div class="card">'+fields+'</div>';
+  }).join("");
+  return `
+  <div class="sec-t">数据源系统（${SYSTEMS.length}）</div>
+  <div class="card">${sysHtml}</div>
+  <div class="notice">🔍 元数据盘点结合字段名、注释、样本与业务上下文，自动识别英文缩写（如 WBC=白细胞）并映射到本体标准语义。</div>
+  ${tblHtml}`;
+},
+onto(){
+  const termHtml=TERM_MAP.map(t=>
+    '<div class="row"><div class="main"><div class="n">'+t[0]+'</div></div><span class="arrow">→</span><b class="tag t">'+t[1]+'</b></div>').join("");
+  const linHtml=LINEAGE.map(l=>
+    '<div class="row"><span class="tag b">'+l[0]+'</span><span class="arrow">'+l[2]+' →</span><span class="tag g">'+l[1]+'</span></div>').join("");
+  return `
+  <div class="sec-t">多元本体知识图谱</div>
+  <div class="card"><div class="canvas-wrap"><canvas id="ontoCanvas"></canvas></div>
+    <div class="canvas-legend"><span class="lg"><i style="background:#5aa9f5"></i>西医核心对象</span>
+    <span class="lg"><i style="background:#36d6c2"></i>中医辨证体系</span></div></div>
+  <div class="sec-t">术语本体映射（统一语义）</div>
+  <div class="card">${termHtml}</div>
+  <div class="sec-t">数据血缘（表级流向）</div>
+  <div class="card">${linHtml}</div>
+  <div class="notice">🔗 字段级血缘记录每个数据从源系统到专病数据集的完整链路，支持来源追溯与影响分析。</div>`;
+},
+quality(){
+  const dims=["完整性","规范性","一致性","合理性","唯一性","时效性"];
+  const ruleHtml=RULES.map((r,i)=>{
+    const pct=(100*(1-r.fail/r.total)).toFixed(1);
+    const stCls=r.status==="已闭环"?"g":r.status==="处理中"?"b":"r";
+    return '<div class="qrule"><div class="qh"><span class="tag p">'+r.dim+'</span><b>'+r.name+'</b>'+
+      '<span class="tag '+stCls+'">'+r.status+'</span></div>'+
+      '<div class="muted" style="margin:4px 0">作用对象：'+r.target+' ｜ 异常 '+r.fail+' / '+r.total+' ｜ 等级 '+r.level+'</div>'+
+      '<div class="pbar"><span style="width:'+pct+'%"></span></div>'+
+      '<div class="qf"><span class="muted">通过率 '+pct+'%</span>'+
+      (r.status!=="已闭环"?'<button class="btn sm ghost" data-fix="'+i+'">人工复核闭环</button>':'<span class="tag g">✓ 已归档</span>')+
+      '</div></div>';
+  }).join("");
+  return `
+  <div class="kpi-grid">
+    <div class="kpi"><div class="v">${qualityScore}</div><div class="l">综合质量评分</div></div>
+    <div class="kpi"><div class="v">${RULES.length}</div><div class="l">质量规则</div></div>
+    <div class="kpi"><div class="v" style="color:#e8455a">${totalFails}</div><div class="l">检出异常</div></div>
+    <div class="kpi"><div class="v" style="color:#2fae63">${RULES.filter(r=>r.status==="已闭环").length}</div><div class="l">已闭环</div></div>
+  </div>
+  <div class="sec-t">质量规则与问题闭环</div>
+  <div class="card">${ruleHtml}</div>
+  <div class="notice">🔁 异常自动提示后进入「智能体检出 → 人工复核 → 修复 → 复检归档」闭环，全程留痕可追溯。</div>`;
+},
+agent(){
+  const agentHtml=AGENTS.map(a=>
+    '<div class="agent-card"><span class="aico" style="background:'+a.color+'">'+a.icon+'</span>'+
+    '<div class="info"><div class="n">'+a.name+'</div><div class="s">'+a.role+'</div></div>'+
+    '<span class="stat-dot '+(a.on?'on':'')+'"></span></div>').join("");
+  return `
+  <div class="card ask-entry" data-go="ask">
+    <div class="row" style="padding:0"><span class="av" style="background:linear-gradient(135deg,#36d6c2,#12a594)">🤖</span>
+    <div class="main"><div class="n" style="font-size:14px">AI 问答助手</div>
+    <div class="s">问答检索 · 拍照识别 · 可切换大模型</div></div>
+    <span class="tag t">进入 ›</span></div></div>
+  <div class="sec-t">智能体矩阵（多智能体协同）</div>
+  <div class="card">${agentHtml}</div>
+  <div class="sec-t">中医问诊智能体 · 可对话</div>
+  <div class="card">
+    <div class="chat" id="chat">
+      <div class="bubble ai">你好，我是中医问诊助手。你可以直接告诉我你的判断（比如「湿气重」「经络不通」），我会先把结论词还原成可辨证的具体症状，再分轮追问。</div>
+    </div>
+    <div class="chat-ops" id="chatOps">
+      <button class="chip" data-term="我湿气重">我湿气重</button>
+      <button class="chip" data-term="我经络不通">我经络不通</button>
+      <button class="chip" data-term="我肾虚">我肾虚</button>
+    </div>
+  </div>
+  <div class="notice">🌿 本智能体仅做症状采集与辨证框架梳理，不替代执业医师诊断、不开具处方及个人剂量；持续不适请及时线下就医。</div>`;
+},
+security(){
+  const levels=[
+    ["L0","公开","无敏感，可对外开放","#2fae63"],["L1","内部","一般业务数据","#12a594"],
+    ["L2","受限","出生日期等可识别弱信息","#f59e0b"],["L3","敏感","姓名、电话等个人信息","#e8455a"],
+    ["L4","极敏感","证件号、病历、基因数据","#b3194b"]
+  ];
+  const lvHtml=levels.map(l=>'<div class="row"><span class="tag" style="background:'+l[3]+';color:#fff">'+l[0]+'</span>'+
+    '<div class="main"><div class="n">'+l[1]+'</div><div class="s">'+l[2]+'</div></div></div>').join("");
+  const maskHtml=MASK_RULES.map(m=>
+    '<div class="mask-demo"><div class="mt">'+m.type+'</div><div class="mrow"><span class="raw">'+m.raw+'</span>'+
+    '<span class="arrow">→</span><span class="out">'+m.out+'</span></div></div>').join("");
+  const auditHtml=AUDIT.map(a=>
+    '<div class="row"><div class="main"><div class="n">'+a.who+' · '+a.act+'</div><div class="s">'+a.time+'</div></div>'+
+    '<span class="tag '+(a.res==="已阻断"?"r":"g")+'">'+a.res+'</span></div>').join("");
+  return `
+  <div class="sec-t">数据分类分级</div><div class="card">${lvHtml}</div>
+  <div class="sec-t">去标识化效果（脱敏前后）</div><div class="card">${maskHtml}</div>
+  <div class="sec-t">权限与审计留痕</div><div class="card">${auditHtml}</div>
+  <div class="notice">🛡️ 按最小必要原则授权，所有访问、导出、拦截行为全程审计留痕，满足等保与个人信息保护要求。</div>`;
+},
+catalog(){
+  const catHtml=CATALOG.map(c=>
+    '<div class="row"><span class="av" style="background:#12a594">📦</span><div class="main"><div class="n">'+c.name+'</div>'+
+    '<div class="s">'+c.desc+' ｜ 记录 '+c.n+' 条</div></div><div class="right"><span class="tag t">'+c.tag+'</span>'+
+    '<div class="muted" style="margin-top:3px">'+c.layer+'层</div></div></div>').join("");
+  return `
+  <div class="sec-t">数据资产目录（${CATALOG.length}）</div><div class="card">${catHtml}</div>
+  <div class="notice">📦 治理后统一输出资产目录、语义字典、关系血缘与可复用数据集，专病数据集可直接用于科研与模型训练。</div>`;
+},
+rag(){
+  return `
+  <div class="sec-t">RAG 检索增强问答</div>
+  <div class="card">
+    <input id="ragInput" class="rag-input" placeholder="输入字段/术语，如 WBC、诊断、舌象…" />
+    <div id="ragResults" class="rag-results"><div class="muted center" style="padding:18px 0">输入关键词即可检索语义字典与数据资产，并标注来源与相似度</div></div>
+  </div>
+  <div class="notice">🔎 RAG 把用户问题映射到本体与数据资产，返回带出处的可信结果，避免大模型「幻觉」，支持来源追溯。</div>`;
+},
+docs(){
+  const docHtml=DOCS.map(d=>{
+    const sec=d.sections.map(s=>
+      '<div class="doc-sec"><div class="doc-h">'+s.h+'</div>'+
+      s.p.map(x=>'<p>'+x+'</p>').join("")+'</div>').join("");
+    return '<details class="doc"><summary><span class="doc-ico">'+d.icon+'</span>'+
+      '<div class="doc-main"><div class="doc-title">'+d.title+'</div><div class="doc-sub">'+d.sub+'</div></div>'+
+      '<span class="doc-toggle">▾</span></summary><div class="doc-body">'+sec+'</div></details>';
+  }).join("");
+  return `
+  <div class="sec-t">预期成果（三份）</div>
+  ${docHtml}
+  <div class="notice">📄 点击各文档标题可展开完整章节，内容可直接用于竞赛/项目交付材料。</div>`;
+},
+sys(){
+  const s=SYSTEMS.find(x=>x.id===wf.sysId)||SYSTEMS[0];
+  const states=wf.states.length?wf.states:WF_NODES.map(()=>({status:"ok",ms:200+Math.floor(Math.random()*400),rows:s.fields}));
+  const nodeHtml=WF_NODES.map((n,i)=>{
+    const st=states[i];
+    const link=i<WF_NODES.length-1?'<div class="wf-link '+(st.status==="ok"?"lit":"")+'"></div>':"";
+    const badge=st.status==="ok"?"✓":st.status==="run"?"<span class='spin'>◌</span>":"·";
+    return '<div class="wf-node '+st.status+'" id="wfnode-'+i+'">'+
+      '<div class="wf-state"><span class="wf-ico">'+n.icon+'</span></div>'+
+      '<div class="wf-body"><div class="wf-top"><b>'+n.name+'</b><span class="wf-by">'+n.by+'</span></div>'+
+      '<div class="wf-desc">'+n.desc+'</div>'+
+      '<div class="wf-meta muted">'+(st.status==="wait"?"等待执行":st.status==="run"?"执行中…":"耗时 "+st.ms+"ms · 处理 "+st.rows+" 项")+'</div></div>'+
+      '<div class="wf-badge">'+badge+'</div></div>'+link;
+  }).join("");
+  const myTables=TABLES.filter(t=>t.source===s.id);
+  const tblHtml=myTables.length?myTables.map(t=>
+    '<div class="row"><span class="av" style="background:'+s.color+'">🗂️</span><div class="main"><div class="n">'+t.cn+'</div>'+
+    '<div class="s">'+t.name+' · '+t.fields.length+' 字段</div></div><span class="tag b">已治理</span></div>').join("")
+    :'<div class="muted">共 '+s.tables+' 张表（生产环境全量接入，演示页展示统计口径）</div>';
+  const logHtml=wf.logs.map(l=>'<div class="term-line '+l.cls+'">'+esc(l.text)+'</div>').join("");
+  return `
+  <button class="btn ghost sm" data-go="data" style="margin-bottom:10px">‹ 返回数据源</button>
+  <div class="card sys-head" style="border-left:4px solid ${s.color}">
+    <div class="row" style="padding:0"><span class="av" style="background:${s.color}">${s.icon}</span>
+    <div class="main"><div class="n" style="font-size:15px">${s.name}</div><div class="s">${s.desc}</div></div>
+    <span class="tag g">${wf.running?"运行中":"在线"}</span></div>
+    <div class="sys-meta-grid">
+      <div><b>${s.tables}</b><span>数据表</span></div>
+      <div><b>${s.fields}</b><span>字段</span></div>
+      <div><b>${WF_NODES.length}</b><span>工作流节点</span></div>
+    </div>
+    <button class="btn teal block" id="runWfBtn" ${wf.running?"disabled":""}>${wf.running?"工作流运行中…":"▶ 重新运行工作流"}</button>
+  </div>
+  <div class="sec-t">数据治理工作流（端到端）</div>
+  <div class="card">${nodeHtml}</div>
+  <div class="sec-t">运行日志</div>
+  <div class="term" id="wfTerm">${logHtml||'<div class="term-line muted">暂无运行日志，点击「重新运行工作流」查看实时执行</div>'}</div>
+  <div class="sec-t">该系统数据表</div>
+  <div class="card">${tblHtml}</div>`;
+},
+ask(){
+  const cur=MODELS.find(m=>m.id===settings.model);
+  const msgHtml=askState.msgs.length?askState.msgs.map(renderAskMsg).join(""):
+    '<div class="bubble ai">你好，我是 AI 问答助手，当前由 <b>'+cur.name+'</b> 提供能力。你可以直接提问，或点相机拍摄舌象、检验单，我会结合知识库检索与图像识别来分析。'+
+    '<div class="ask-examples">'+
+    '<button class="chip" data-askq="高血压如何分级？">高血压如何分级？</button>'+
+    '<button class="chip" data-askq="舌象能看出什么？">舌象能看出什么？</button>'+
+    '<button class="chip" data-askq="数据是怎么脱敏的？">数据怎么脱敏？</button></div></div>';
+  const modelRows=MODELS.map(m=>
+    '<div class="model-row '+(m.id===settings.model?'sel':'')+'" data-model="'+m.id+'">'+
+    '<span class="model-ico">🧠</span><div class="model-info"><div class="model-name">'+m.name+
+    (m.tag?'<span class="model-tag">'+m.tag+'</span>':'')+'</div><div class="model-vendor">'+m.vendor+'</div></div>'+
+    '<span class="model-rate">'+m.rate+'</span>'+(m.id===settings.model?'<span class="model-check">✓</span>':'')+'</div>').join("");
+  return `
+  <div class="ask-topbar">
+    <button class="ask-back" data-go="agent">‹</button>
+    <div class="ask-model" id="openModelBtn"><span class="mname">${cur.name}</span>
+      <span class="mrate">${cur.rate}</span><span class="mcar">▾</span></div>
+    <button class="ask-set" id="openApiBtn">⚙</button>
+  </div>
+  <div class="ask-chat" id="askChat">${msgHtml}</div>
+  <div class="ask-inputbar">
+    <button class="ask-cam" id="askCam">📷</button>
+    <input type="file" id="askFile" accept="image/*" capture="environment" hidden />
+    <input type="text" id="askText" placeholder="提问，结合知识库检索…" />
+    <button class="ask-send" id="askSend">➤</button>
+  </div>
+  <div class="sheet-mask" id="modelMask"><div class="sheet">
+    <div class="sheet-h">选择大模型<span class="sheet-x" data-close="model">✕</span></div>
+    <div class="sheet-list">${modelRows}</div>
+    <div class="sheet-h reason-h">推理强度<div class="reason-seg">${
+      REASON_LEVELS.map(r=>'<button class="reason-btn '+(r===settings.reasoning?'on':'')+'" data-reason="'+r+'">'+r+'</button>').join("")}
+      </div></div>
+  </div></div>
+  <div class="sheet-mask" id="apiMask"><div class="sheet">
+    <div class="sheet-h">大模型对接配置<span class="sheet-x" data-close="api">✕</span></div>
+    <label class="cfg-label">API Base URL</label>
+    <input class="cfg-input" id="cfgBase" placeholder="https://your-gateway/v1" value="${esc(settings.apiBase)}"/>
+    <label class="cfg-label">API Key</label>
+    <input class="cfg-input" id="cfgKey" type="password" placeholder="sk-..." value="${esc(settings.apiKey)}"/>
+    <div class="cfg-note">演示环境在本地规则化运行；填入网关地址与密钥后可由后端/网关转发至对应大模型，密钥仅存本机。</div>
+    <button class="btn teal block" id="cfgSave">保存配置</button>
+  </div></div>`;
+}
+};
+
+/* ================= 路由 ================= */
+const MAIN=["home","data","onto","quality","agent"];
+let currentView="home";
+function switchView(v){
+  if(!Views[v]) v="home";
+  currentView=v;
+  $("#content").innerHTML=Views[v]();
+  $$(".tabbar .tab").forEach(t=>t.classList.toggle("on",t.dataset.view===v));
+  document.body.classList.toggle("ask-mode",v==="ask");
+  window.scrollTo({top:0});
+  if(v==="onto") requestAnimationFrame(drawOnto);
+  if(v==="rag") setTimeout(()=>{const inp=$("#ragInput");if(inp)inp.focus();},120);
+  if(v==="ask") setTimeout(scrollAskBottom,60);
+}
+
+/* ================= 系统工作流引擎 ================= */
+function openSys(id){ wf.sysId=id; switchView("sys"); }
+function setNodeUI(i){
+  const node=document.getElementById("wfnode-"+i);
+  if(!node)return;
+  const st=wf.states[i];
+  node.className="wf-node "+st.status;
+  node.querySelector(".wf-badge").innerHTML=st.status==="ok"?"✓":st.status==="run"?"<span class='spin'>◌</span>":"·";
+  node.querySelector(".wf-meta").textContent=st.status==="wait"?"等待执行":st.status==="run"?"执行中…":"耗时 "+st.ms+"ms · 处理 "+st.rows+" 项";
+  if(i>0){const prev=node.previousElementSibling;
+    if(prev&&prev.classList.contains("wf-link"))prev.classList.toggle("lit",st.status==="ok");}
+}
+function appendLog(text,cls){
+  wf.logs.push({text,cls});
+  const term=document.getElementById("wfTerm");
+  if(!term)return;
+  const d=document.createElement("div");
+  d.className="term-line "+cls; d.textContent=text;
+  term.appendChild(d); term.scrollTop=term.scrollHeight;
+}
+async function runWorkflow(){
+  if(wf.running)return;
+  const s=SYSTEMS.find(x=>x.id===wf.sysId);
+  wf.running=true; wf.logs=[];
+  wf.states=WF_NODES.map(()=>({status:"wait",ms:0,rows:0}));
+  $("#content").innerHTML=Views.sys();
+  appendLog("["+new Date().toLocaleTimeString("zh-CN",{hour12:false})+"] ▶ 工作流启动："+s.name,"info");
+  for(let i=0;i<WF_NODES.length;i++){
+    wf.current=i; wf.states[i].status="run"; setNodeUI(i);
+    appendLog("→ "+WF_NODES[i].name+"（"+WF_NODES[i].by+"）开始…","run");
+    const ms=350+Math.random()*500;
+    await sleep(ms);
+    wf.states[i].ms=Math.round(ms);
+    wf.states[i].rows=Math.round(s.fields*(0.8+Math.random()*0.4));
+    wf.states[i].status="ok"; setNodeUI(i);
+    appendLog("✓ "+WF_NODES[i].name+" 完成，耗时 "+wf.states[i].ms+"ms，处理 "+wf.states[i].rows+" 项","ok");
+  }
+  appendLog("["+new Date().toLocaleTimeString("zh-CN",{hour12:false})+"] ✔ 全部 8 个节点成功，数据资产已发布","info");
+  wf.running=false; wf.current=-1;
+  const btn=document.getElementById("runWfBtn");
+  if(btn){btn.disabled=false;btn.textContent="▶ 重新运行工作流";}
+}
+
+/* ================= AI 问答助手 ================= */
+function renderAskMsg(m){
+  if(m.role==="user"){
+    const img=m.img?'<img class="ask-img" src="'+m.img+'"/>':"";
+    return '<div class="bubble me">'+img+(m.text?esc(m.text):"")+'</div>';
+  }
+  const refs=(m.refs&&m.refs.length)?'<div class="ask-refs">'+m.refs.map(r=>'<span class="ref-chip">📎 '+esc(r)+'</span>').join("")+'</div>':"";
+  return '<div class="bubble ai">'+m.html+refs+'<div class="ask-sign">由 '+esc(m.model)+' 提供 · 推理'+esc(m.reasoning)+'</div></div>';
+}
+function scrollAskBottom(){const c=$("#askChat");if(c)c.scrollTop=c.scrollHeight;}
+function appendAskUser(text,img){
+  const c=$("#askChat"),d=document.createElement("div");d.className="bubble me";
+  d.innerHTML=(img?'<img class="ask-img" src="'+img+'"/>':"")+(text?esc(text):"");
+  c.appendChild(d);scrollAskBottom();
+}
+function appendAskAI(m){
+  const c=$("#askChat"),w=document.createElement("div");
+  w.innerHTML=renderAskMsg(m);c.appendChild(w.firstChild);scrollAskBottom();
+}
+function ragMatch(q){
+  const ql=q.toLowerCase();
+  const stopChars="如何怎么什么吗呢？?的了是请问一下";
+  const keys=[...q].filter(ch=>!stopChars.includes(ch)).join("").toLowerCase();
+  return RAG_INDEX.map(r=>{
+    const text=(r.name+r.type+r.desc+r.onto).toLowerCase();let s=0;
+    if(r.name.toLowerCase().includes(ql)||r.onto.toLowerCase().includes(ql))s=0.92;
+    else if(text.includes(ql))s=0.75;
+    else{let c=0;for(const ch of keys)if(text.includes(ch))c++;s=keys?c/keys.length:0;}
+    return {r,s};
+  }).filter(x=>x.s>0.34).sort((a,b)=>b.s-a.s).slice(0,3).map(x=>x.r);
+}
+function buildAnswer(q,refs){
+  let body;
+  if(q.includes("高血压")||q.includes("血压")||q.includes("分级")){
+    body="高血压按血压水平分级：<b>1 级</b>（收缩压 140–159 或舒张压 90–99 mmHg）、<b>2 级</b>（160–179 / 100–109）、<b>3 级</b>（≥180 / ≥110），对应 ICD-10 的 I10–I15，平台已对诊断字段术语标准化。";
+  }else if(q.includes("舌")){
+    body="舌象看舌色、舌形、苔色、苔质：淡红舌为常；舌红多主热、舌淡多主虚、舌暗或瘀斑多主血瘀、舌胖齿痕多提示水湿。可点相机拍舌象，我会做图像量化分析。";
+  }else if(q.includes("脱敏")||q.includes("隐私")||q.includes("安全")){
+    body="平台对 L3/L4 字段去标识化：姓名保留姓氏（张*）、证件保留前 6 后 4 位、手机中间四位掩码，访问全程审计、最小必要授权。";
+  }else if(q.includes("质量")||q.includes("检核")){
+    body="质量从完整性、规范性、一致性、合理性、唯一性、时效性六维检核，异常进入人工复核闭环，当前综合质量评分 99.4。";
+  }else if(q.includes("检验")||ql_safe(q).includes("wbc")||q.includes("白细胞")){
+    body="检验字段（如 WBC 白细胞、HGB 血红蛋白）对齐 LOINC，结果值结合参考区间自动标记异常，可在数据视图查看语义映射。";
+  }else{
+    body="我可基于知识库回答字段语义、本体映射、质量、脱敏与中医辨证相关问题，可换更具体的问法，或拍摄舌象/检验单让我识别。";
+  }
+  if(refs.length)body+="<br><span class='muted'>已检索到 "+refs.length+" 条相关数据资产，答案结合其内容生成。</span>";
+  return body;
+}
+function ql_safe(s){return s.toLowerCase();}
+async function askSendText(){
+  const inp=$("#askText"),q=inp.value.trim();if(!q)return;
+  inp.value="";
+  askState.msgs.push({role:"user",text:q});appendAskUser(q);
+  const refs=ragMatch(q);
+  await sleep({低:300,中:650,高:1050}[settings.reasoning]);
+  const cur=MODELS.find(m=>m.id===settings.model);
+  const m={role:"ai",html:buildAnswer(q,refs),refs:refs.map(r=>r.name),model:cur.name,reasoning:settings.reasoning};
+  askState.msgs.push(m);appendAskAI(m);
+}
+/* 图像识别 */
+function analyzeImage(img){
+  const W=80,H=80,cv=document.createElement("canvas");cv.width=W;cv.height=H;
+  const ctx=cv.getContext("2d");ctx.drawImage(img,0,0,W,H);
+  const d=ctx.getImageData(0,0,W,H).data;
+  let r=0,g=0,b=0,rp=0,n=W*H;
+  for(let i=0;i<d.length;i+=4){
+    r+=d[i];g+=d[i+1];b+=d[i+2];
+    if(d[i]>d[i+1]*1.15&&d[i]>d[i+2]*1.15)rp++;
+  }
+  return {r:Math.round(r/n),g:Math.round(g/n),b:Math.round(b/n),
+    lum:Math.round((0.299*r+0.587*g+0.114*b)/n),redRatio:rp/n};
+}
+function buildImageReport(f){
+  const rr=f.redRatio;let t,note;
+  if(rr>0.45){t="舌色偏红";note="红色占比高，多提示热象，需结合苔色与症状。";}
+  else if(f.lum>170){t="舌色偏淡";note="偏亮、红色占比低，提示气血不足可能。";}
+  else if(f.lum<90){t="舌色偏暗";note="亮度低，提示寒凝/血瘀可能。";}
+  else{t="舌色淡红";note="接近正常淡红舌，仍需结合齿痕、苔质判断。";}
+  return "<b>📷 多模态识别报告</b><br>初步判断：<b>"+t+"</b><br>"+note+
+    "<br><span class='muted'>检测指标：平均 RGB("+f.r+","+f.g+","+f.b+")、亮度 "+f.lum+
+    "、红色占比 "+(rr*100).toFixed(0)+"%</span><br>⚠️ 算法辅助识别，不构成诊断，以执业医师面诊为准。";
+}
+function handleAskFile(file){
+  if(!file)return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    const url=e.target.result;
+    askState.msgs.push({role:"user",img:url});appendAskUser("",url);
+    const img=new Image();
+    img.onload=()=>{
+      const f=analyzeImage(img);
+      setTimeout(()=>{
+        const cur=MODELS.find(m=>m.id===settings.model);
+        const m={role:"ai",html:buildImageReport(f),model:cur.name,reasoning:settings.reasoning};
+        askState.msgs.push(m);appendAskAI(m);
+      },{低:300,中:650,高:1100}[settings.reasoning]);
+    };
+    img.src=url;
+  };
+  reader.readAsDataURL(file);
+}
+/* 模型与配置 */
+function openSheet(n){$("#"+n+"Mask").classList.add("show");}
+function closeSheet(n){$("#"+n+"Mask").classList.remove("show");}
+function reRenderAsk(){$("#content").innerHTML=Views.ask();scrollAskBottom();}
+function selectModel(id){settings.model=id;closeSheet("model");reRenderAsk();}
+function setReason(r){settings.reasoning=r;closeSheet("model");reRenderAsk();}
+function saveCfg(){
+  settings.apiBase=$("#cfgBase").value.trim();
+  settings.apiKey=$("#cfgKey").value.trim();
+  closeSheet("api");toast("配置已保存（仅存本机）");
+}
+
+/* ================= 中医问诊交互 ================= */
+function addBubble(cls,html){
+  const chat=$("#chat"); if(!chat)return;
+  const d=document.createElement("div");
+  d.className="bubble "+cls; d.innerHTML=html;
+  chat.appendChild(d); chat.scrollTop=chat.scrollHeight;
+}
+function renderOps(html){ const o=$("#chatOps"); if(o)o.innerHTML=html; }
+function optionBtns(opts){
+  return opts.map((o,i)=>'<button class="chip" data-ans="'+i+'">'+esc(o)+'</button>').join("");
+}
+function startIntake(term){
+  if(intake.active) return;
+  intake.active=true; intake.term=term; intake.step=0; intake.answers=[];
+  addBubble("me",esc(term));
+  setTimeout(()=>{
+    addBubble("ai","好的，「"+esc(term)+"」是你的结论，我不直接按它判断，而是还原成具体症状。<br>"+esc(INTAKE_STEPS[0].q));
+    renderOps(optionBtns(INTAKE_STEPS[0].options));
+  },450);
+}
+function answerIntake(i){
+  if(!intake.active) return;
+  const step=INTAKE_STEPS[intake.step];
+  const choice=step.options[i];
+  addBubble("me",esc(choice));
+  intake.answers.push(choice);
+  renderOps('<span class="muted">记录中…</span>');
+  intake.step++;
+  if(intake.step<INTAKE_STEPS.length){
+    setTimeout(()=>{
+      addBubble("ai",esc(INTAKE_STEPS[intake.step].q));
+      renderOps(optionBtns(INTAKE_STEPS[intake.step].options));
+    },450);
+  }else setTimeout(finishIntake,500);
+}
+function finishIntake(){
+  const r=buildSyndrome(intake.answers);
+  addBubble("ai",
+    "<b>辨证框架（基于问诊还原）</b><br>"+
+    "六经归属：<b>"+esc(r.meridian)+"</b><br>"+
+    "证型判断：<b>"+esc(r.syndrome)+"</b><br>"+
+    "机理分析："+esc(r.analysis)+"<br>"+
+    "调护方向："+esc(r.direction));
+  renderOps('<button class="chip" data-reset="1">重新问诊</button>');
+  intake.active=false;
+}
+function resetIntake(){
+  intake.active=false; intake.step=0; intake.answers=[]; intake.term="";
+  switchView("agent");
+}
+
+/* ================= RAG 检索 ================= */
+function ragRender(q){
+  const box=$("#ragResults"); if(!box)return;
+  q=(q||"").trim();
+  if(!q){box.innerHTML='<div class="muted center" style="padding:18px 0">输入关键词即可检索语义字典与数据资产</div>';return;}
+  const ql=q.toLowerCase();
+  const hits=RAG_INDEX.map(r=>{
+    const text=(r.name+r.type+r.desc+r.onto).toLowerCase();
+    let score=0;
+    if(r.name.toLowerCase().includes(ql)||r.onto.toLowerCase().includes(ql)) score=0.92+Math.random()*0.06;
+    else if(text.includes(ql)) score=0.78+Math.random()*0.1;
+    else{let c=0;for(const ch of ql)if(text.includes(ch))c++;score=0.55*c/ql.length;}
+    return {r,score:Math.min(score,0.99)};
+  }).filter(x=>x.score>0.45).sort((a,b)=>b.score-a.score);
+  if(!hits.length){box.innerHTML='<div class="muted center" style="padding:16px 0">未检索到相关资产，可换「诊断」「舌象」等词</div>';return;}
+  box.innerHTML=hits.map(h=>
+    '<div class="rag-hit"><div class="rh-top"><b>'+esc(h.r.name)+'</b>'+
+    '<span class="tag t">相似度 '+(h.score*100).toFixed(1)+'%</span></div>'+
+    '<div class="muted">'+esc(h.r.desc)+'</div>'+
+    '<div class="rh-src">来源：'+esc(h.r.type)+' ｜ 本体：'+esc(h.r.onto)+'</div></div>').join("");
+}
+
+/* ================= 质量闭环 ================= */
+function fixRule(i){
+  RULES[i].status="已闭环"; RULES[i].fail=0;
+  toast("已人工复核并闭环归档");
+  switchView("quality");
+}
+
+/* ================= 本体图谱 Canvas（dpr 缩放 + 力导向） ================= */
+function layoutGraph(cssW,cssH){
+  const cx=cssW/2, cy=cssH/2, R=Math.min(cssW,cssH)*0.34;
+  const nodes=ONTO_NODES.map((n,i)=>{
+    const ang=(i/ONTO_NODES.length)*Math.PI*2;
+    return {x:cx+Math.cos(ang)*R,y:cy+Math.sin(ang)*R,vx:0,vy:0};
+  });
+  const edges=ONTO_EDGES.map(e=>[ONTO_NODES.findIndex(n=>n.id===e[0]),ONTO_NODES.findIndex(n=>n.id===e[1])]);
+  for(let it=0;it<160;it++){
+    for(let i=0;i<nodes.length;i++)for(let j=i+1;j<nodes.length;j++){
+      const dx=nodes[i].x-nodes[j].x,dy=nodes[i].y-nodes[j].y;
+      const d2=dx*dx+dy*dy||0.01,d=Math.sqrt(d2),f=2400/d2;
+      const fx=f*dx/d,fy=f*dy/d;
+      nodes[i].vx+=fx;nodes[i].vy+=fy;nodes[j].vx-=fx;nodes[j].vy-=fy;
+    }
+    edges.forEach(([a,b])=>{
+      const dx=nodes[b].x-nodes[a].x,dy=nodes[b].y-nodes[a].y;
+      const d=Math.sqrt(dx*dx+dy*dy)||0.01,f=(d-72)*0.02;
+      const fx=f*dx/d,fy=f*dy/d;
+      nodes[a].vx+=fx;nodes[a].vy+=fy;nodes[b].vx-=fx;nodes[b].vy-=fy;
+    });
+    nodes.forEach(n=>{
+      n.vx+=(cx-n.x)*0.006;n.vy+=(cy-n.y)*0.006;
+      n.vx*=0.85;n.vy*=0.85;n.x+=n.vx;n.y+=n.vy;
+      n.x=Math.max(36,Math.min(cssW-36,n.x));
+      n.y=Math.max(26,Math.min(cssH-26,n.y));
+    });
+  }
+  return {nodes,edges};
+}
+function drawOnto(){
+  const cv=$("#ontoCanvas"); if(!cv)return;
+  const wrap=cv.parentElement;
+  const cssW=wrap.clientWidth, cssH=Math.max(320,Math.round(cssW*1.02));
+  const dpr=window.devicePixelRatio||1;
+  cv.style.width=cssW+"px"; cv.style.height=cssH+"px";
+  cv.width=Math.round(cssW*dpr); cv.height=Math.round(cssH*dpr);
+  const ctx=cv.getContext("2d");
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.clearRect(0,0,cssW,cssH);
+  const {nodes,edges}=layoutGraph(cssW,cssH);
+  ctx.lineWidth=1;
+  edges.forEach(([a,b],k)=>{
+    const A=nodes[a],B=nodes[b];
+    ctx.strokeStyle="rgba(120,150,190,0.55)";
+    ctx.beginPath();ctx.moveTo(A.x,A.y);ctx.lineTo(B.x,B.y);ctx.stroke();
+    ctx.fillStyle="#8aa0bd";ctx.textAlign="center";ctx.font="10px sans-serif";
+    ctx.fillText(ONTO_EDGES[k][2],(A.x+B.x)/2,(A.y+B.y)/2-2);
+  });
+  nodes.forEach((n,i)=>{
+    const o=ONTO_NODES[i],col=GROUP_COLOR[o.g];
+    ctx.beginPath();ctx.arc(n.x,n.y,15,0,Math.PI*2);
+    ctx.fillStyle=col;ctx.fill();
+    ctx.strokeStyle="#fff";ctx.lineWidth=2;ctx.stroke();
+    ctx.fillStyle="#0f223d";ctx.font="bold 11px sans-serif";ctx.textAlign="center";
+    ctx.fillText(o.label,n.x,n.y+28);
+  });
+}
+
+/* ================= 事件委托 ================= */
+document.addEventListener("click",e=>{
+  let el;
+  if((el=e.target.closest(".tab"))){switchView(el.dataset.view);return;}
+  if((el=e.target.closest("[data-go]"))){switchView(el.dataset.go);return;}
+  if((el=e.target.closest("[data-term]"))){startIntake(el.dataset.term);return;}
+  if((el=e.target.closest("[data-ans]"))){answerIntake(+el.dataset.ans);return;}
+  if((el=e.target.closest("[data-reset]"))){resetIntake();return;}
+  if((el=e.target.closest("[data-fix]"))){fixRule(+el.dataset.fix);return;}
+  if((el=e.target.closest("[data-sys]"))){openSys(el.dataset.sys);return;}
+  if(e.target.closest("#runWfBtn")){runWorkflow();return;}
+  if((el=e.target.closest("[data-model]"))){selectModel(el.dataset.model);return;}
+  if((el=e.target.closest("[data-reason]"))){setReason(el.dataset.reason);return;}
+  if((el=e.target.closest("[data-close]"))){closeSheet(el.dataset.close);return;}
+  if((el=e.target.closest("[data-askq]"))){askSendPreset(el.dataset.askq);return;}
+  if(e.target.closest("#openModelBtn")){openSheet("model");return;}
+  if(e.target.closest("#openApiBtn")){openSheet("api");return;}
+  if(e.target.closest("#askCam")){$("#askFile").click();return;}
+  if(e.target.closest("#askSend")){askSendText();return;}
+  if(e.target.closest("#cfgSave")){saveCfg();return;}
+  if(e.target.classList.contains("sheet-mask")){e.target.classList.remove("show");}
+});
+function askSendPreset(q){const inp=$("#askText");if(!inp)return;inp.value=q;askSendText();}
+document.addEventListener("change",e=>{
+  if(e.target.id==="askFile"){handleAskFile(e.target.files[0]);e.target.value="";}
+});
+document.addEventListener("keydown",e=>{
+  if(e.target.id==="askText"&&e.key==="Enter")askSendText();
+});
+document.addEventListener("input",e=>{
+  if(e.target.id==="ragInput") ragRender(e.target.value);
+});
+let rzTimer;
+window.addEventListener("resize",()=>{
+  clearTimeout(rzTimer);
+  rzTimer=setTimeout(()=>{if(currentView==="onto")drawOnto();},150);
+});
+
+/* ================= 初始化 ================= */
+switchView("home");
+
+</script>
+</body>
+</html>
