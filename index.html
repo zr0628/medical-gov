@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>岐治 · 多元本体医疗 AI 数据治理平台</title>
+<title>AGI学院 · 多元本体医疗 AI 数据治理平台</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%232f6fc0'/%3E%3Cpath d='M42 26h16v48H42zM26 42h48v16H26z' fill='white'/%3E%3C/svg%3E">
 <style>
 :root{
@@ -268,10 +268,10 @@ body.ask-mode .content{padding:0;overflow:hidden;display:flex;flex-direction:col
   <div class="topbar">
     <div class="brand">
       <span class="logo">⚕️</span>
-      <b>岐治 · 医疗数据治理</b>
+      <b>AGI学院 · 医疗数据治理</b>
       <span class="ver">v1.0</span>
     </div>
-    <div class="sub">多元本体 · 知识图谱 · RAG · 多智能体协同 ｜ 命题单位：东南大学附属中大医院</div>
+    <div class="sub">多元本体 · 知识图谱 · RAG · 多智能体协同</div>
   </div>
   <div class="content" id="content"></div>
   <div class="tabbar">
@@ -529,8 +529,6 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 /* ---------- 可对接大模型清单 ---------- */
 const MODELS=[
   {id:"auto", name:"自动", vendor:"智能路由", rate:"免费", tag:"免费", n:0},
-  {id:"doubao-lite", name:"豆包 2.1 Lite", vendor:"字节跳动", rate:"0.01x", tag:"限时优惠", n:0.01},
-  {id:"doubao-pro", name:"豆包 2.1 Pro", vendor:"字节跳动", rate:"0.50x", tag:"", n:0.5},
   {id:"deepseek", name:"DeepSeek V4.1 Flash", vendor:"深度求索", rate:"0.01x", tag:"限时优惠", n:0.01},
   {id:"glm54", name:"GLM 5.4", vendor:"智谱 AI", rate:"0.80x", tag:"新上线", n:0.8},
   {id:"qwen4", name:"Qwen 4 Max", vendor:"阿里巴巴", rate:"0.47x", tag:"新上线", n:0.47},
@@ -612,6 +610,11 @@ home(){
   <div class="card"><div class="flow">${flowHtml}</div></div>
   <div class="sec-t">快捷入口</div>
   <div class="card"><div class="quick">${quickHtml}</div></div>
+  <div class="card ask-entry" data-go="ask">
+    <div class="row" style="padding:0"><span class="av" style="background:linear-gradient(135deg,#36d6c2,#12a594)">🤖</span>
+    <div class="main"><div class="n" style="font-size:14px">AI 问答助手</div>
+    <div class="s">问答检索 · 拍照识别 · 可切换大模型</div></div>
+    <span class="tag t">进入 ›</span></div></div>
   <div class="sec-t">多智能体协同</div>
   <div class="card">${agentHtml}
     <button class="btn teal block" data-go="agent" style="margin-top:8px">进入智能体工作台</button></div>
@@ -803,7 +806,7 @@ sys(){
 ask(){
   const cur=MODELS.find(m=>m.id===settings.model);
   const msgHtml=askState.msgs.length?askState.msgs.map(renderAskMsg).join(""):
-    '<div class="bubble ai">你好，我是 AI 问答助手，当前由 <b>'+cur.name+'</b> 提供能力。你可以直接提问，或点相机拍摄舌象、检验单，我会结合知识库检索与图像识别来分析。'+
+    '<div class="bubble ai">你好，我是 AI 问答助手。你可以直接提问，或点相机拍摄舌象、检验单，我会结合知识库检索与图像识别来分析。'+
     '<div class="ask-examples">'+
     '<button class="chip" data-askq="高血压如何分级？">高血压如何分级？</button>'+
     '<button class="chip" data-askq="舌象能看出什么？">舌象能看出什么？</button>'+
