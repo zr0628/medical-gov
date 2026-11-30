@@ -253,7 +253,12 @@ body.ask-mode .content{padding:0;overflow:hidden;display:flex;flex-direction:col
 #askText{flex:1;border:1px solid var(--line);border-radius:11px;padding:10px 12px;font-size:13px;background:#fafcff;outline:none;}
 #askText:focus{border-color:var(--blue);}
 .ask-send{width:40px;height:40px;border-radius:11px;border:none;background:linear-gradient(135deg,#36d6c2,#12a594);color:#fff;font-size:16px;flex:0 0 auto;}
-.ask-img{max-width:160px;border-radius:10px;display:block;margin-bottom:6px;}
+.ask-imgs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px;}
+.ask-img{width:92px;height:92px;object-fit:cover;border-radius:10px;display:block;}
+.ask-pending{flex:0 0 auto;display:flex;flex-wrap:wrap;gap:8px;padding:9px 12px 0;background:#fff;border-top:1px solid var(--line);}
+.pend-item{position:relative;width:62px;height:62px;}
+.pend-item img{width:62px;height:62px;object-fit:cover;border-radius:9px;border:1px solid var(--line);}
+.pend-x{position:absolute;top:-6px;right:-6px;width:18px;height:18px;border-radius:50%;background:#333;color:#fff;font-size:11px;line-height:18px;text-align:center;border:none;padding:0;cursor:pointer;}
 .ask-refs{margin-top:8px;display:flex;flex-wrap:wrap;gap:5px;}
 .ref-chip{font-size:10px;background:#eef3fb;color:var(--blue);border-radius:6px;padding:2px 7px;}
 .ask-sign{margin-top:8px;font-size:10px;color:var(--sub);border-top:1px solid var(--line);padding-top:6px;}
@@ -665,8 +670,9 @@ const MODELS=[
   {id:"glm53flash", name:"GLM 5.3 Flash", vendor:"智谱 AI", rate:"0.08x", tag:"", n:0.08}
 ];
 const REASON_LEVELS=["低","中","高"];
-const settings={model:"auto", reasoning:"高", apiBase:"", apiKey:""};
-const askState={msgs:[], imgData:null};
+const DEFAULT_DS_KEY="sk-3de778b04de140c7bd5d359005782cb3";
+const settings={model:"deepseek", reasoning:"高", apiBase:"", apiKey:DEFAULT_DS_KEY};
+const askState={msgs:[], pending:[]};
 /* 配置仅持久化到本机浏览器，不写入代码仓库 */
 const CFG_STORE="agi_ask_cfg_v1";
 function loadCfg(){
@@ -1012,7 +1018,7 @@ patient(){
 ask(){
   const cur=MODELS.find(m=>m.id===settings.model);
   const msgHtml=askState.msgs.length?askState.msgs.map(renderAskMsg).join(""):
-    '<div class="bubble ai">你好，我是 AI 问答助手。你可以直接提问，或点相机拍摄舌象、检验单，我会结合知识库检索与图像识别来分析。'+
+    '<div class="bubble ai">你好，我是 AI 问答助手。你可以直接提问，也可以点相机拍摄或从相册选择多张图片（舌象、检验单、病历等），配上文字描述，我会结合图片与知识库一起分析。'+
     '<div class="ask-examples">'+
     '<button class="chip" data-askq="高血压如何分级？">高血压如何分级？</button>'+
     '<button class="chip" data-askq="舌象能看出什么？">舌象能看出什么？</button>'+
@@ -1030,10 +1036,11 @@ ask(){
     <button class="ask-set" id="openApiBtn">⚙</button>
   </div>
   <div class="ask-chat" id="askChat">${msgHtml}</div>
+  <div class="ask-pending" id="askPending" hidden></div>
   <div class="ask-inputbar">
     <button class="ask-cam" id="askCam">📷</button>
-    <input type="file" id="askFile" accept="image/*" capture="environment" hidden />
-    <input type="text" id="askText" placeholder="提问，结合知识库检索…" />
+    <input type="file" id="askFile" accept="image/*" multiple hidden />
+    <input type="text" id="askText" placeholder="提问，或选图后描述你的问题…" />
     <button class="ask-send" id="askSend">➤</button>
   </div>
   <div class="sheet-mask" id="modelMask"><div class="sheet">
@@ -1117,16 +1124,17 @@ async function runWorkflow(){
 /* ================= AI 问答助手 ================= */
 function renderAskMsg(m){
   if(m.role==="user"){
-    const img=m.img?'<img class="ask-img" src="'+m.img+'"/>':"";
-    return '<div class="bubble me">'+img+(m.text?esc(m.text):"")+'</div>';
+    const imgs=(m.imgs&&m.imgs.length)?'<div class="ask-imgs">'+m.imgs.map(u=>'<img class="ask-img" src="'+u+'"/>').join("")+"</div>":(m.img?'<img class="ask-img" src="'+m.img+'"/>':"");
+    return '<div class="bubble me">'+imgs+(m.text?esc(m.text):"")+'</div>';
   }
   const refs=(m.refs&&m.refs.length)?'<div class="ask-refs">'+m.refs.map(r=>'<span class="ref-chip">📎 '+esc(r)+'</span>').join("")+'</div>':"";
   return '<div class="bubble ai">'+m.html+refs+'<div class="ask-sign">由 '+esc(m.model)+' 提供 · 推理'+esc(m.reasoning)+'</div></div>';
 }
 function scrollAskBottom(){const c=$("#askChat");if(c)c.scrollTop=c.scrollHeight;}
-function appendAskUser(text,img){
+function appendAskUser(text,imgs){
   const c=$("#askChat"),d=document.createElement("div");d.className="bubble me";
-  d.innerHTML=(img?'<img class="ask-img" src="'+img+'"/>':"")+(text?esc(text):"");
+  const imgHtml=(imgs&&imgs.length)?'<div class="ask-imgs">'+imgs.map(u=>'<img class="ask-img" src="'+u+'"/>').join("")+"</div>":"";
+  d.innerHTML=imgHtml+(text?esc(text):"");
   c.appendChild(d);scrollAskBottom();
 }
 function appendAskAI(m){
@@ -1182,7 +1190,7 @@ function dsErrText(code){
     EMPTY:"模型返回内容为空，请重试。"
   })[code]||("接口错误："+code);
 }
-async function callDeepSeek(q,refs){
+async function callDeepSeek(refs){
   const key=settings.apiKey;
   if(!key)throw new Error("NO_KEY");
   const m=MODELS.find(x=>x.id==="deepseek");
@@ -1190,11 +1198,16 @@ async function callDeepSeek(q,refs){
   const ctx=refs.length?refs.map((r,i)=>"【资料"+(i+1)+"】"+r.name+"（"+r.type+"）："+r.desc+(r.onto?"｜本体映射："+r.onto:"")).join("\n"):"";
   const sys="你是 AGI 学院医疗数据治理平台的 AI 问答助手。请基于下列平台知识库资料，用简体中文、分点清晰地回答；"+
     "资料不足时可结合通用专业知识，但涉及具体诊疗、用药、剂量时必须提示以执业医师面诊为准，不替代医生诊断。\n\n平台知识库：\n"+(ctx||"（本次未检索到直接相关资料）");
-  const history=askState.msgs.filter(x=>x.role==="user"||x.role==="ai")
-    .slice(-9).map(x=>({role:x.role==="ai"?"assistant":"user",content:x.text||""})).filter(x=>x.content);
+  const history=askState.msgs.filter(x=>x.role==="user"||x.role==="ai").slice(-8).map(x=>{
+    if(x.role==="ai")return {role:"assistant",content:x.text||""};
+    const parts=[];
+    if(x.text)parts.push({type:"text",text:x.text});
+    (x.imgs||[]).forEach(u=>parts.push({type:"image_url",image_url:{url:u,detail:"auto"}}));
+    return {role:"user",content:parts.length?parts:""};
+  });
   const body={
     model:m.model||"deepseek-v4-flash",
-    messages:[{role:"system",content:sys},...history,{role:"user",content:q}],
+    messages:[{role:"system",content:sys},...history],
     temperature:0.4,max_tokens:2048,stream:false
   };
   if(settings.reasoning==="高"){body.thinking={type:"enabled"};body.reasoning_effort="high";}
@@ -1219,14 +1232,17 @@ async function callDeepSeek(q,refs){
   return content;
 }
 async function askSendText(){
-  const inp=$("#askText"),q=inp.value.trim();if(!q)return;
-  inp.value="";
-  askState.msgs.push({role:"user",text:q});appendAskUser(q);
-  const refs=ragMatch(q);
+  const inp=$("#askText"),q=inp.value.trim();
+  const imgs=askState.pending.slice();
+  if(!q&&!imgs.length)return;
+  inp.value="";askState.pending=[];renderPending();
+  const userMsg={role:"user",text:q,imgs:imgs};
+  askState.msgs.push(userMsg);appendAskUser(q,imgs);
+  const refs=ragMatch(q||" ");
   const cur=MODELS.find(m=>m.id===settings.model);
   if(settings.model==="deepseek"&&settings.apiKey){
     try{
-      const text=await callDeepSeek(q,refs);
+      const text=await callDeepSeek(refs);
       const m={role:"ai",text:text,html:formatMd(text),refs:refs.map(r=>r.name),model:cur.name,reasoning:settings.reasoning};
       askState.msgs.push(m);appendAskAI(m);
     }catch(err){
@@ -1235,7 +1251,18 @@ async function askSendText(){
     }
     return;
   }
+  /* 本地规则回退：含图则做本地像素分析，否则知识库规则回答 */
   await sleep({低:300,中:650,高:1050}[settings.reasoning]);
+  if(imgs.length){
+    const img=new Image();
+    img.onload=()=>{
+      const f=analyzeImage(img);
+      const m={role:"ai",html:buildImageReport(f)+"<br><span class='muted'>本地演示分析（共 "+imgs.length+" 张，已分析首张）；配置 DeepSeek 密钥后可获得真实多模态视觉理解。</span>",model:cur.name,reasoning:settings.reasoning};
+      askState.msgs.push(m);appendAskAI(m);
+    };
+    img.src=imgs[0];
+    return;
+  }
   const m={role:"ai",html:buildAnswer(q,refs),refs:refs.map(r=>r.name),model:cur.name,reasoning:settings.reasoning};
   askState.msgs.push(m);appendAskAI(m);
 }
@@ -1262,25 +1289,43 @@ function buildImageReport(f){
     "<br><span class='muted'>检测指标：平均 RGB("+f.r+","+f.g+","+f.b+")、亮度 "+f.lum+
     "、红色占比 "+(rr*100).toFixed(0)+"%</span><br>⚠️ 算法辅助识别，不构成诊断，以执业医师面诊为准。";
 }
-function handleAskFile(file){
-  if(!file)return;
-  const reader=new FileReader();
-  reader.onload=e=>{
-    const url=e.target.result;
-    askState.msgs.push({role:"user",img:url});appendAskUser("",url);
-    const img=new Image();
-    img.onload=()=>{
-      const f=analyzeImage(img);
-      setTimeout(()=>{
-        const cur=MODELS.find(m=>m.id===settings.model);
-        const m={role:"ai",html:buildImageReport(f),model:cur.name,reasoning:settings.reasoning};
-        askState.msgs.push(m);appendAskAI(m);
-      },{低:300,中:650,高:1100}[settings.reasoning]);
+/* 图片选择：压缩后加入待发送队列，支持多张 */
+function fileToDataUrl(file){
+  return new Promise((resolve,reject)=>{
+    const rd=new FileReader();
+    rd.onload=e=>{
+      const img=new Image();
+      img.onload=()=>{
+        const MAX=1280;let w=img.width,h=img.height;
+        if(w>MAX||h>MAX){
+          if(w>=h){h=Math.round(h*MAX/w);w=MAX;}else{w=Math.round(w*MAX/h);h=MAX;}
+        }
+        const cv=document.createElement("canvas");cv.width=w;cv.height=h;
+        cv.getContext("2d").drawImage(img,0,0,w,h);
+        const isPng=/png/i.test(file.type);
+        resolve(cv.toDataURL(isPng?"image/png":"image/jpeg",0.82));
+      };
+      img.onerror=reject;img.src=e.target.result;
     };
-    img.src=url;
-  };
-  reader.readAsDataURL(file);
+    rd.onerror=reject;rd.readAsDataURL(file);
+  });
 }
+async function handleFiles(files){
+  const arr=[...files].filter(f=>/image\//.test(f.type)).slice(0,9);
+  for(const f of arr){
+    if(askState.pending.length>=9)break;
+    try{askState.pending.push(await fileToDataUrl(f));}catch(_){}
+  }
+  renderPending();
+}
+function renderPending(){
+  const box=$("#askPending");if(!box)return;
+  if(!askState.pending.length){box.hidden=true;box.innerHTML="";return;}
+  box.hidden=false;
+  box.innerHTML=askState.pending.map((u,i)=>
+    '<div class="pend-item"><img src="'+u+'"/><button class="pend-x" data-rm-pending="'+i+'">✕</button></div>').join("");
+}
+function removePending(i){askState.pending.splice(i,1);renderPending();}
 /* 模型与配置 */
 function openSheet(n){$("#"+n+"Mask").classList.add("show");}
 function closeSheet(n){$("#"+n+"Mask").classList.remove("show");}
@@ -1451,6 +1496,7 @@ document.addEventListener("click",e=>{
   if((el=e.target.closest("[data-askq]"))){askSendPreset(el.dataset.askq);return;}
   if(e.target.closest("#openModelBtn")){openSheet("model");return;}
   if(e.target.closest("#openApiBtn")){openSheet("api");return;}
+  if((el=e.target.closest("[data-rm-pending]"))){removePending(+el.dataset.rmPending);return;}
   if(e.target.closest("#askCam")){$("#askFile").click();return;}
   if(e.target.closest("#askSend")){askSendText();return;}
   if(e.target.closest("#cfgSave")){saveCfg();return;}
@@ -1458,7 +1504,7 @@ document.addEventListener("click",e=>{
 });
 function askSendPreset(q){const inp=$("#askText");if(!inp)return;inp.value=q;askSendText();}
 document.addEventListener("change",e=>{
-  if(e.target.id==="askFile"){handleAskFile(e.target.files[0]);e.target.value="";}
+  if(e.target.id==="askFile"){handleFiles(e.target.files);e.target.value="";}
 });
 document.addEventListener("keydown",e=>{
   if(e.target.id==="askText"&&e.key==="Enter")askSendText();
