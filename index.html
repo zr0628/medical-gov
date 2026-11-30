@@ -655,7 +655,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 /* ---------- 可对接大模型清单 ---------- */
 const MODELS=[
   {id:"auto", name:"自动", vendor:"智能路由", rate:"免费", tag:"免费", n:0},
-  {id:"deepseek", name:"DeepSeek V4.1 Flash", vendor:"深度求索", rate:"0.01x", tag:"限时优惠", n:0.01},
+  {id:"deepseek", name:"DeepSeek V4.1 Flash", vendor:"深度求索", rate:"0.01x", tag:"限时优惠", n:0.01, model:"deepseek-v4-flash", base:"https://api.deepseek.com"},
   {id:"glm54", name:"GLM 5.4", vendor:"智谱 AI", rate:"0.80x", tag:"新上线", n:0.8},
   {id:"qwen4", name:"Qwen 4 Max", vendor:"阿里巴巴", rate:"0.47x", tag:"新上线", n:0.47},
   {id:"kimi-pro", name:"Kimi K3.1 Pro", vendor:"月之暗面", rate:"0.95x", tag:"", n:0.95},
@@ -667,6 +667,19 @@ const MODELS=[
 const REASON_LEVELS=["低","中","高"];
 const settings={model:"auto", reasoning:"高", apiBase:"", apiKey:""};
 const askState={msgs:[], imgData:null};
+/* 配置仅持久化到本机浏览器，不写入代码仓库 */
+const CFG_STORE="agi_ask_cfg_v1";
+function loadCfg(){
+  try{
+    const c=JSON.parse(localStorage.getItem(CFG_STORE)||"{}");
+    if(c.apiBase)settings.apiBase=c.apiBase;
+    if(c.apiKey)settings.apiKey=c.apiKey;
+    if(c.model&&MODELS.some(m=>m.id===c.model))settings.model=c.model;
+  }catch(_){}
+}
+function persistCfg(){
+  try{localStorage.setItem(CFG_STORE,JSON.stringify({apiBase:settings.apiBase,apiKey:settings.apiKey,model:settings.model}));}catch(_){}
+}
 
 
 /* ---------- 中医问诊状态机（承 tcm-skill：结论词→分轮追问→辨证框架） ---------- */
@@ -1036,7 +1049,7 @@ ask(){
     <input class="cfg-input" id="cfgBase" placeholder="https://your-gateway/v1" value="${esc(settings.apiBase)}"/>
     <label class="cfg-label">API Key</label>
     <input class="cfg-input" id="cfgKey" type="password" placeholder="sk-..." value="${esc(settings.apiKey)}"/>
-    <div class="cfg-note">演示环境在本地规则化运行；填入网关地址与密钥后可由后端/网关转发至对应大模型，密钥仅存本机。</div>
+    <div class="cfg-note">选择 DeepSeek 并填入密钥后，浏览器将直连官方接口真实调用（API Base 留空默认 https://api.deepseek.com）；未配置时仍在本地规则化演示。密钥仅存本机，不写入代码。</div>
     <button class="btn teal block" id="cfgSave">保存配置</button>
   </div></div>`;
 }
@@ -1151,13 +1164,78 @@ function buildAnswer(q,refs){
   return body;
 }
 function ql_safe(s){return s.toLowerCase();}
+/* ---------- DeepSeek 真实直连（OpenAI 兼容，浏览器 CORS） ---------- */
+function formatMd(s){
+  return esc(s)
+    .replace(/\*\*(.+?)\*\*/g,"<b>$1</b>")
+    .replace(/`([^`]+)`/g,"$1")
+    .replace(/^#{1,4}\s*/gm,"")
+    .replace(/^\s*[-*]\s+/gm,"· ")
+    .replace(/\n/g,"<br>");
+}
+function dsErrText(code){
+  return ({
+    NO_KEY:"请在「大模型对接配置」中填入 API Key。",
+    AUTH:"API Key 无效或已过期（401），请检查密钥。",
+    RATE:"触发接口限流（429），请稍后再试。",
+    NETWORK:"网络请求失败，请检查网络连接或浏览器代理。",
+    EMPTY:"模型返回内容为空，请重试。"
+  })[code]||("接口错误："+code);
+}
+async function callDeepSeek(q,refs){
+  const key=settings.apiKey;
+  if(!key)throw new Error("NO_KEY");
+  const m=MODELS.find(x=>x.id==="deepseek");
+  const base=(settings.apiBase||m.base||"https://api.deepseek.com").replace(/\/+$/,"");
+  const ctx=refs.length?refs.map((r,i)=>"【资料"+(i+1)+"】"+r.name+"（"+r.type+"）："+r.desc+(r.onto?"｜本体映射："+r.onto:"")).join("\n"):"";
+  const sys="你是 AGI 学院医疗数据治理平台的 AI 问答助手。请基于下列平台知识库资料，用简体中文、分点清晰地回答；"+
+    "资料不足时可结合通用专业知识，但涉及具体诊疗、用药、剂量时必须提示以执业医师面诊为准，不替代医生诊断。\n\n平台知识库：\n"+(ctx||"（本次未检索到直接相关资料）");
+  const history=askState.msgs.filter(x=>x.role==="user"||x.role==="ai")
+    .slice(-9).map(x=>({role:x.role==="ai"?"assistant":"user",content:x.text||""})).filter(x=>x.content);
+  const body={
+    model:m.model||"deepseek-v4-flash",
+    messages:[{role:"system",content:sys},...history,{role:"user",content:q}],
+    temperature:0.4,max_tokens:2048,stream:false
+  };
+  if(settings.reasoning==="高"){body.thinking={type:"enabled"};body.reasoning_effort="high";}
+  let resp;
+  try{
+    resp=await fetch(base+"/chat/completions",{
+      method:"POST",
+      headers:{"Content-Type":"application/json","Authorization":"Bearer "+key},
+      body:JSON.stringify(body)
+    });
+  }catch(net){throw new Error("NETWORK");}
+  if(!resp.ok){
+    if(resp.status===401)throw new Error("AUTH");
+    if(resp.status===429)throw new Error("RATE");
+    let detail="";
+    try{const e=await resp.json();detail=(e.error&&e.error.message)||"";}catch(_){}
+    throw new Error("HTTP_"+resp.status+(detail?"："+detail:""));
+  }
+  const data=await resp.json();
+  const content=data.choices&&data.choices[0]&&data.choices[0].message&&data.choices[0].message.content;
+  if(!content)throw new Error("EMPTY");
+  return content;
+}
 async function askSendText(){
   const inp=$("#askText"),q=inp.value.trim();if(!q)return;
   inp.value="";
   askState.msgs.push({role:"user",text:q});appendAskUser(q);
   const refs=ragMatch(q);
-  await sleep({低:300,中:650,高:1050}[settings.reasoning]);
   const cur=MODELS.find(m=>m.id===settings.model);
+  if(settings.model==="deepseek"&&settings.apiKey){
+    try{
+      const text=await callDeepSeek(q,refs);
+      const m={role:"ai",text:text,html:formatMd(text),refs:refs.map(r=>r.name),model:cur.name,reasoning:settings.reasoning};
+      askState.msgs.push(m);appendAskAI(m);
+    }catch(err){
+      const m={role:"ai",html:"<b>⚠️ 调用失败</b><br>"+dsErrText(err.message),model:cur.name,reasoning:settings.reasoning};
+      askState.msgs.push(m);appendAskAI(m);
+    }
+    return;
+  }
+  await sleep({低:300,中:650,高:1050}[settings.reasoning]);
   const m={role:"ai",html:buildAnswer(q,refs),refs:refs.map(r=>r.name),model:cur.name,reasoning:settings.reasoning};
   askState.msgs.push(m);appendAskAI(m);
 }
@@ -1207,11 +1285,12 @@ function handleAskFile(file){
 function openSheet(n){$("#"+n+"Mask").classList.add("show");}
 function closeSheet(n){$("#"+n+"Mask").classList.remove("show");}
 function reRenderAsk(){$("#content").innerHTML=Views.ask();scrollAskBottom();}
-function selectModel(id){settings.model=id;closeSheet("model");reRenderAsk();}
+function selectModel(id){settings.model=id;persistCfg();closeSheet("model");reRenderAsk();}
 function setReason(r){settings.reasoning=r;closeSheet("model");reRenderAsk();}
 function saveCfg(){
   settings.apiBase=$("#cfgBase").value.trim();
   settings.apiKey=$("#cfgKey").value.trim();
+  persistCfg();
   closeSheet("api");toast("配置已保存（仅存本机）");
 }
 
@@ -1394,6 +1473,7 @@ window.addEventListener("resize",()=>{
 });
 
 /* ================= 初始化 ================= */
+loadCfg();
 switchView("home");
 
 </script>
