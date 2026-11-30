@@ -215,6 +215,31 @@ body.ask-mode .topbar,body.ask-mode .tabbar{display:none;}
 body.ask-mode .content{padding:0;overflow:hidden;display:flex;flex-direction:column;height:100vh;height:100dvh;}
 .ask-entry{cursor:pointer;}
 .ask-entry:active{background:#f0f5fc;}
+/* 患者 360 档案 */
+.patient-hero{padding:14px;}
+.kv-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:12px;}
+.kv{background:#f6f9fd;border-radius:9px;padding:8px 10px;display:flex;flex-direction:column;gap:3px;}
+.kv span{font-size:11px;color:#7c8aa0;}
+.kv b{font-size:12.5px;font-weight:700;color:#1c2f47;word-break:break-all;}
+.visit-card{padding:13px;margin-bottom:12px;}
+.visit-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;}
+.visit-head b{font-size:14px;color:#1c2f47;}
+.vital{margin:9px 0;font-size:12px;color:#34506b;background:#f0f5fc;border-radius:8px;padding:7px 10px;}
+.diag-line{margin:4px 0 8px;}
+.diag-chip{display:inline-block;background:#eaf2fe;color:#2f6fc0;font-size:12px;font-weight:700;border-radius:8px;padding:4px 9px;margin:2px 5px 2px 0;}
+.diag-chip .muted{font-weight:400;font-size:11px;}
+.block{font-size:12.5px;color:#34506b;line-height:1.6;margin:5px 0;}
+.lab{display:inline-block;font-size:11px;font-weight:800;color:#12a594;background:#e8f7f4;border-radius:6px;padding:2px 7px;margin-right:7px;}
+.qa{border-left:3px solid #c3d6ee;padding:6px 9px;margin:6px 0;background:#fafcff;border-radius:0 8px 8px 0;}
+.qa .q{font-size:12px;font-weight:700;color:#2f6fc0;margin-bottom:3px;}
+.qa .a{font-size:12.5px;color:#34506b;line-height:1.55;}
+.tcm-box{margin:9px 0;padding:9px 11px;background:#f1faf7;border:1px dashed #36c2a8;border-radius:9px;font-size:12.5px;color:#236055;line-height:1.7;}
+.tcm-box b{display:block;color:#12a594;margin-bottom:3px;}
+.rx-head,.rx-row{display:grid;grid-template-columns:1.5fr 0.8fr 1.7fr 0.5fr;gap:6px;align-items:center;font-size:11.5px;}
+.rx-head{color:#7c8aa0;font-weight:700;padding:0 4px 5px;border-bottom:1px solid var(--line);margin-bottom:4px;}
+.rx-row{padding:7px 4px;border-bottom:1px solid #f0f4f9;}
+.rx-drug{font-weight:700;color:#1c2f47;font-size:12px;}
+.rx-use{color:#34506b;line-height:1.4;}
 .ask-topbar{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 8px) 10px 8px;background:#fff;border-bottom:1px solid var(--line);}
 .ask-back{width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:#f6f9fd;font-size:18px;font-weight:900;color:var(--blue);}
 .ask-model{flex:1;display:flex;align-items:center;gap:7px;background:#f0f5fc;border-radius:10px;padding:7px 11px;cursor:pointer;}
@@ -332,6 +357,107 @@ const TABLES=[
     {name:"SYNDROME", type:"varchar(50)", ann:"证型", sample:"痰饮 · 气化不利", sens:0, map:"中医 · 证型"},
     {name:"MERIDIAN", type:"varchar(20)", ann:"六经归属", sample:"太阳经", sens:0, map:"中医 · 六经"}
   ]}
+];
+
+/* ---------- 患者 360 档案（病例史 · 问诊史 · 负责医师 · 处方，源自 HIS/EMR 主索引关联） ---------- */
+const PATIENTS=[
+  {
+    patId:"P20260001", name:"张伟", gender:"男", birth:"1990-05-12", age:36,
+    idCard:"3201**********0817", phone:"138****5678", tag:"慢病随访 · 高血压",
+    allergy:"青霉素（皮疹）", blood:"B 型 Rh 阳性",
+    doctor:{name:"陈明远", dept:"心血管内科", title:"主任医师", empId:"D10236"},
+    visits:[
+      {no:"V20260318015", date:"2026-03-18", dept:"心血管内科", type:"普通门诊 · 初诊",
+       vital:"BP 158/96 mmHg ｜ HR 78 次/分 ｜ T 36.6℃",
+       diag:[{icd:"I10.x00", name:"原发性高血压（1级）", type:"主诊断"}],
+       chief:"反复头晕、头胀 3 个月，加重 1 周。",
+       present:"3 个月前无明显诱因出现阵发性头晕头胀，多于午后及劳累后明显，自测血压偏高；伴心悸、睡眠偏浅，无胸闷胸痛、无恶心呕吐。既往口味偏咸，运动少，父亲有高血压史。",
+       ask:[
+         {q:"头晕是持续性还是阵发性？什么情况下明显？", a:"阵发性，下午和加班劳累后明显，休息后可缓解。"},
+         {q:"有没有胸闷、胸痛、气短？", a:"没有胸闷胸痛，偶尔心慌，上楼不喘。"},
+         {q:"平时饮食、睡眠、运动情况？", a:"口味偏咸、常熬夜，睡眠浅，基本不运动。"},
+         {q:"家里有没有人患高血压？", a:"父亲有高血压，长期服药。"}
+       ],
+       rx:[
+         {drug:"苯磺酸氨氯地平片", spec:"5mg", use:"口服，每次 1 片，每日 1 次", days:28},
+         {drug:"缬沙坦胶囊", spec:"80mg", use:"口服，每次 1 粒，每日 1 次", days:28}
+       ]},
+      {no:"V20260612008", date:"2026-06-12", dept:"心血管内科", type:"普通门诊 · 复诊",
+       vital:"BP 142/90 mmHg ｜ HR 74 次/分 ｜ T 36.5℃",
+       diag:[{icd:"I10.x00", name:"原发性高血压（血压控制欠佳）", type:"主诊断"}],
+       chief:"规律服药后头晕减轻，近期工作忙、偶有漏服，血压仍偏高。",
+       present:"服药后头晕头胀明显缓解，无胸闷心悸；近 2 周因出差偶有漏服，自测血压 140~150/88~94。已开始减盐、每周快走 3 次。",
+       ask:[
+         {q:"这两个月药有没有按时吃？有无副作用？", a:"基本按时，出差漏过几次，没有明显不舒服。"},
+         {q:"在家自测血压一般多少？", a:"大多 138~145 / 88~92，早上偏高。"},
+         {q:"头晕、心慌还有吗？", a:"很少头晕，心慌基本没有了。"}
+       ],
+       rx:[
+         {drug:"苯磺酸氨氯地平片", spec:"5mg", use:"口服，每次 1 片，每日 1 次", days:28},
+         {drug:"缬沙坦胶囊", spec:"80mg", use:"口服，每次 1 粒，每日 1 次", days:28},
+         {drug:"（健康教育）低盐饮食 + 规律有氧运动", spec:"—", use:"每日盐 <5g，每周 ≥150 分钟", days:0}
+       ]},
+      {no:"V20260920021", date:"2026-09-20", dept:"中西医结合门诊", type:"普通门诊 · 复诊",
+       vital:"BP 132/84 mmHg ｜ HR 72 次/分 ｜ T 36.5℃",
+       diag:[{icd:"I10.x00", name:"原发性高血压（控制可）", type:"主诊断"},
+             {icd:"R45.8", name:"亚健康 · 睡眠欠佳", type:"次诊断"}],
+       chief:"血压控制可，仍睡眠偏浅、午后乏力，要求中医调理。",
+       present:"坚持服药与运动，自测血压多在 130/85 左右；仍入睡难、多梦，午后神疲，纳可、二便调。",
+       tcm:{tongue:"舌淡胖、边有齿痕、苔薄白腻", pulse:"脉弦细", syndrome:"肝郁脾虚 · 痰湿内扰", meridian:"厥阴 · 太阴"},
+       ask:[
+         {q:"最近情绪、压力如何？", a:"项目压力大，容易焦虑、想得多。"},
+         {q:"睡眠具体怎样？", a:"入睡慢、易醒，醒后难再睡。"},
+         {q:"胃口、大便情况？", a:"胃口一般，大便偏黏腻。"}
+       ],
+       rx:[
+         {drug:"缬沙坦胶囊", spec:"80mg", use:"口服，每次 1 粒，每日 1 次", days:28},
+         {drug:"逍遥散（加减）配方颗粒", spec:"每剂 2 袋", use:"开水冲服，早晚各 1 袋", days:14},
+         {drug:"酸枣仁膏", spec:"150g", use:"睡前温水冲服 15g", days:15}
+       ]}
+    ]
+  },
+  {
+    patId:"P20260042", name:"李建国", gender:"男", birth:"1975-11-03", age:50,
+    idCard:"3205**********2246", phone:"139****8821", tag:"2型糖尿病",
+    allergy:"无", blood:"A 型 Rh 阳性",
+    doctor:{name:"王雅婷", dept:"内分泌科", title:"副主任医师", empId:"D10874"},
+    visits:[
+      {no:"V20260705011", date:"2026-07-05", dept:"内分泌科", type:"普通门诊",
+       vital:"BP 136/84 mmHg ｜ 空腹血糖 8.6 mmol/L ｜ HbA1c 7.4%",
+       diag:[{icd:"E11.9", name:"2 型糖尿病", type:"主诊断"}],
+       chief:"口干、多饮、乏力 2 个月。",
+       present:"近 2 个月口干多饮、夜尿增多、体重略降，饮食控制不佳。",
+       ask:[
+         {q:"平时饮食和甜食摄入？", a:"常喝含糖饮料，主食量大。"},
+         {q:"有无手脚麻木、视物模糊？", a:"偶尔脚趾发麻，视力暂无变化。"}
+       ],
+       rx:[
+         {drug:"盐酸二甲双胍缓释片", spec:"0.5g", use:"口服，每次 1 片，每日 2 次", days:30},
+         {drug:"（健康教育）糖尿病饮食 + 血糖监测", spec:"—", use:"记录空腹及餐后 2h 血糖", days:0}
+       ]}
+    ]
+  },
+  {
+    patId:"P20260108", name:"周敏", gender:"女", birth:"1993-02-21", age:33,
+    idCard:"3201**********6732", phone:"137****4510", tag:"孕中期产检",
+    allergy:"无", blood:"O 型 Rh 阳性",
+    doctor:{name:"林文静", dept:"产科", title:"主治医师", empId:"D11502"},
+    visits:[
+      {no:"V20260818006", date:"2026-08-18", dept:"产科", type:"产检 · 孕24周",
+       vital:"BP 118/76 mmHg ｜ 宫高 22cm ｜ 胎心 146 次/分",
+       diag:[{icd:"Z34.8", name:"正常妊娠监督（孕24周）", type:"主诊断"}],
+       chief:"常规产检，行口服葡萄糖耐量试验（OGTT）。",
+       present:"孕期平顺，胎动正常，无腹痛、阴道流血，OGTT 结果在正常范围。",
+       ask:[
+         {q:"近期胎动、体重增长？", a:"胎动规律，体重较孕前增 6kg。"},
+         {q:"有无水肿、头痛、眼花？", a:"下午脚踝轻微水肿，无头痛眼花。"}
+       ],
+       rx:[
+         {drug:"碳酸钙 D3 片", spec:"600mg", use:"口服，每次 1 片，每日 1 次", days:30},
+         {drug:"复合维生素（孕妇型）", spec:"—", use:"口服，每次 1 片，每日 1 次", days:30}
+       ]}
+    ]
+  }
 ];
 
 /* ---------- 多元本体（节点 + 关系，用于知识图谱） ---------- */
@@ -523,7 +649,7 @@ const WF_NODES=[
   {icon:"🏗️", name:"标准化入仓", by:"治理引擎", desc:"按 ODS → DWD → ADS 分层模型加载"},
   {icon:"🔗", name:"血缘注册与发布", by:"资产中心", desc:"注册字段级血缘、发布可复用数据资产"}
 ];
-const wf={sysId:null, running:false, current:-1, states:[], logs:[]};
+const wf={sysId:null, patId:null, running:false, current:-1, states:[], logs:[]};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 
 /* ---------- 可对接大模型清单 ---------- */
@@ -605,16 +731,16 @@ home(){
     '<div class="info"><div class="n">'+a.name+'</div><div class="s">'+a.role+'</div></div>'+
     '<span class="stat-dot '+(a.on?'on':'')+'"></span></div>').join("");
   return `
-  <div class="kpi-grid">${kpiHtml}</div>
-  <div class="sec-t">治理流水线</div>
-  <div class="card"><div class="flow">${flowHtml}</div></div>
-  <div class="sec-t">快捷入口</div>
-  <div class="card"><div class="quick">${quickHtml}</div></div>
   <div class="card ask-entry" data-go="ask">
     <div class="row" style="padding:0"><span class="av" style="background:linear-gradient(135deg,#36d6c2,#12a594)">🤖</span>
     <div class="main"><div class="n" style="font-size:14px">AI 问答助手</div>
     <div class="s">问答检索 · 拍照识别 · 可切换大模型</div></div>
     <span class="tag t">进入 ›</span></div></div>
+  <div class="kpi-grid">${kpiHtml}</div>
+  <div class="sec-t">治理流水线</div>
+  <div class="card"><div class="flow">${flowHtml}</div></div>
+  <div class="sec-t">快捷入口</div>
+  <div class="card"><div class="quick">${quickHtml}</div></div>
   <div class="sec-t">多智能体协同</div>
   <div class="card">${agentHtml}
     <button class="btn teal block" data-go="agent" style="margin-top:8px">进入智能体工作台</button></div>
@@ -637,7 +763,8 @@ data(){
       '<span class="tag '+(f.sens>=3?'r':'gray')+'">敏感 L'+f.sens+'</span></div>'+
       '<div class="fann">注释：'+f.ann+' ｜ 样本：'+f.sample+'</div>'+
       '<div class="map"><span>🔤 语义识别</span><span class="arrow">→</span><b>'+f.map+'</b></div></div>').join("");
-    return '<div class="sec-t">'+sys.icon+' '+sys.name+' · '+t.cn+'（'+t.name+'）</div><div class="card">'+fields+'</div>';
+    const patLink=t.name==="patient_master"?'<button class="btn sm teal" data-go="patients" style="margin-left:8px;padding:3px 10px">查看患者档案 ›</button>':"";
+    return '<div class="sec-t">'+sys.icon+' '+sys.name+' · '+t.cn+'（'+t.name+'）'+patLink+'</div><div class="card">'+fields+'</div>';
   }).join("");
   return `
   <div class="sec-t">数据源系统（${SYSTEMS.length}）</div>
@@ -796,12 +923,78 @@ sys(){
     </div>
     <button class="btn teal block" id="runWfBtn" ${wf.running?"disabled":""}>${wf.running?"工作流运行中…":"▶ 重新运行工作流"}</button>
   </div>
+  ${s.id==="his"?`
+  <div class="card ask-entry" data-go="patients" style="border-left:4px solid #2f6fc0">
+    <div class="row" style="padding:0"><span class="av" style="background:#2f6fc0">🧑</span>
+    <div class="main"><div class="n" style="font-size:14px">患者 360 档案</div>
+    <div class="s">病例史 · 问诊记录 · 负责医师 · 处方</div></div>
+    <span class="tag t">查看 ›</span></div></div>`:""}
   <div class="sec-t">数据治理工作流（端到端）</div>
   <div class="card">${nodeHtml}</div>
   <div class="sec-t">运行日志</div>
   <div class="term" id="wfTerm">${logHtml||'<div class="term-line muted">暂无运行日志，点击「重新运行工作流」查看实时执行</div>'}</div>
   <div class="sec-t">该系统数据表</div>
   <div class="card">${tblHtml}</div>`;
+},
+patients(){
+  const rowsHtml=PATIENTS.map(p=>
+    '<div class="row" data-pat="'+p.patId+'" style="cursor:pointer">'+
+    '<span class="av" style="background:#2f6fc0">🧑</span>'+
+    '<div class="main"><div class="n">'+p.name+' <span class="muted" style="font-weight:400;font-size:12px">'+p.patId+'</span></div>'+
+    '<div class="s">'+p.gender+' · '+p.age+'岁 ｜ '+p.tag+' ｜ 负责：'+p.doctor.name+'（'+p.doctor.dept+'）</div></div>'+
+    '<span class="tag t">档案 ›</span></div>').join("");
+  return `
+  <button class="btn ghost sm" data-go="data" style="margin-bottom:10px">‹ 返回数据源</button>
+  <div class="sec-t">患者主索引（patient_master）· 共 ${PATIENTS.length} 人</div>
+  <div class="card">${rowsHtml}</div>
+  <div class="notice">🔒 证件号、联系电话等已按 L3/L4 级脱敏；点击患者查看 360 全维档案。</div>`;
+},
+patient(){
+  const p=PATIENTS.find(x=>x.patId===wf.patId)||PATIENTS[0];
+  const info=[
+    ["患者编号",p.patId],["性别",p.gender],["年龄",p.age+" 岁"],["出生日期",p.birth],
+    ["证件号",p.idCard],["联系电话",p.phone],["血型",p.blood],["过敏史",p.allergy]
+  ].map(r=>'<div class="kv"><span>'+r[0]+'</span><b>'+r[1]+'</b></div>').join("");
+  const visitHtml=p.visits.map(v=>{
+    const diag=v.diag.map(d=>
+      '<span class="diag-chip">'+d.name+'<span class="muted">（'+d.icd+' · '+d.type+'）</span></span>').join("");
+    const ask=v.ask.map(a=>
+      '<div class="qa"><div class="q">🩺 问：'+a.q+'</div><div class="a">答：'+a.a+'</div></div>').join("");
+    const tcm=v.tcm?
+      '<div class="tcm-box"><b>中医四诊</b><div>舌象：'+v.tcm.tongue+'</div><div>脉象：'+v.tcm.pulse+'</div>'+
+      '<div>证型：'+v.tcm.syndrome+' ｜ 六经：'+v.tcm.meridian+'</div></div>':"";
+    const rx=v.rx.map(r=>
+      '<div class="rx-row"><span class="rx-drug">'+r.drug+'</span><span class="muted">'+r.spec+'</span>'+
+      '<span class="rx-use">'+r.use+'</span><span class="muted">'+(r.days?r.days+" 天":"—")+'</span></div>').join("");
+    return `
+    <div class="card visit-card">
+      <div class="visit-head">
+        <div><b>${v.date}</b> <span class="muted">${v.dept} · ${v.type}</span></div>
+        <span class="muted" style="font-size:11px">${v.no}</span>
+      </div>
+      <div class="vital">${v.vital}</div>
+      <div class="diag-line">${diag}</div>
+      <div class="block"><span class="lab">主诉</span>${v.chief}</div>
+      <div class="block"><span class="lab">现病史</span>${v.present}</div>
+      <div class="lab" style="margin:8px 0 4px">问诊记录</div>
+      ${ask}
+      ${tcm}
+      <div class="lab" style="margin:10px 0 4px">处方 / 医嘱（${v.rx.length} 项）</div>
+      <div class="rx-head"><span>药品</span><span>规格</span><span>用法</span><span>天数</span></div>
+      ${rx}
+    </div>`;
+  }).join("");
+  return `
+  <button class="btn ghost sm" data-go="patients" style="margin-bottom:10px">‹ 返回患者列表</button>
+  <div class="card patient-hero" style="border-left:4px solid #2f6fc0">
+    <div class="row" style="padding:0"><span class="av" style="background:#2f6fc0">🧑</span>
+      <div class="main"><div class="n" style="font-size:16px">${p.name} <span class="tag t">${p.tag}</span></div>
+      <div class="s">负责医师：${p.doctor.name} · ${p.doctor.title} · ${p.doctor.dept}（工号 ${p.doctor.empId}）</div></div></div>
+    <div class="kv-grid">${info}</div>
+  </div>
+  <div class="sec-t">就诊 / 病例史（${p.visits.length} 次）</div>
+  ${visitHtml}
+  <div class="notice">🔒 本档案为脱敏演示数据，整合 HIS/EMR/LIS/中医系统主索引；真实环境须经授权并记录访问审计。</div>`;
 },
 ask(){
   const cur=MODELS.find(m=>m.id===settings.model);
@@ -866,6 +1059,7 @@ function switchView(v){
 
 /* ================= 系统工作流引擎 ================= */
 function openSys(id){ wf.sysId=id; switchView("sys"); }
+function openPatient(id){ wf.patId=id; switchView("patient"); }
 function setNodeUI(i){
   const node=document.getElementById("wfnode-"+i);
   if(!node)return;
@@ -1170,6 +1364,7 @@ document.addEventListener("click",e=>{
   if((el=e.target.closest("[data-reset]"))){resetIntake();return;}
   if((el=e.target.closest("[data-fix]"))){fixRule(+el.dataset.fix);return;}
   if((el=e.target.closest("[data-sys]"))){openSys(el.dataset.sys);return;}
+  if((el=e.target.closest("[data-pat]"))){openPatient(el.dataset.pat);return;}
   if(e.target.closest("#runWfBtn")){runWorkflow();return;}
   if((el=e.target.closest("[data-model]"))){selectModel(el.dataset.model);return;}
   if((el=e.target.closest("[data-reason]"))){setReason(el.dataset.reason);return;}
